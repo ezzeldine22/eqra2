@@ -225,13 +225,21 @@ function setTool(t) {
   document.body.dataset.tool = t;
   toolBtns.forEach(b => b.classList.toggle('active', b.dataset.tool === t));
   const btn = toolBtns.find(b => b.dataset.tool === t);
-  $('.tool-pill').style.transform = `translateX(${btn.offsetLeft}px)`;
+  placePill();
   if (t !== 'read') { getSelection().removeAllRanges(); hideMenu(); }
   renderTray();
   updateToolDots();
   emit('tool', t);
 }
 toolBtns.forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+// the dark highlight behind the active tool; re-measured whenever the toolbar's size changes
+// (icon fonts load late, and in Arabic the first tool sits at the far end)
+function placePill() {
+  const btn = toolBtns.find(b => b.dataset.tool === S.tool);
+  if (btn) $('.tool-pill').style.transform = `translateX(${btn.offsetLeft}px)`;
+}
+new ResizeObserver(placePill).observe($('#tool-group'));
+document.fonts?.ready.then(placePill);
 on('request-tool', t => setTool(t));
 
 function updateToolDots() {
@@ -275,7 +283,7 @@ function renderTray() {
         <button class="opt-btn font-hand${o.font === 'hand' ? ' active' : ''}" data-font="hand" data-tip="${t('Handwriting')}">${isAr() ? 'أب' : 'Aa'}</button>
         <button class="opt-btn font-serif${o.font === 'serif' ? ' active' : ''}" data-font="serif" data-tip="${t('Serif')}">${isAr() ? 'أب' : 'Aa'}</button>`;
     }
-    if (tool === 'pen') html += `<span class="tb-sep"></span><span class="snap-hint" data-tip="${t('Hold still at the end to snap a shape')}"><span class="tray-label">${t('Hold still at the end to snap into')}</span><span class="snap-icons" aria-label="${t('Line')}, ${t('Box')}, ${t('Circle')}"><i class="ti ti-line"></i><i class="ti ti-rectangle"></i><i class="ti ti-circle"></i></span></span>`;
+    if (tool === 'pen') html += `<span class="tb-sep"></span><span class="snap-hint" title="${t('Hold still at the end to snap a shape')}"><span class="tray-label">${t('Hold still at the end to snap into')}</span><span class="snap-icons" aria-label="${t('Line')}, ${t('Box')}, ${t('Circle')}"><i class="ti ti-line"></i><i class="ti ti-rectangle"></i><i class="ti ti-circle"></i></span></span>`;
     if (tool === 'hl') html += `<span class="tb-sep hint-sep"></span><span class="tray-label">${t('Hold ⇧ for straight lines')}</span>`;
     if (tool === 'text') html += `<span class="tb-sep hint-sep"></span><span class="tray-label">${t('Click the page to write')}</span>`;
   }

@@ -1,74 +1,200 @@
+<div align="center">
+
+<img src="docs/logo.svg" width="88" alt="eqra2 logo" />
+
 # eqra2
 
-A calm, modern PDF reader in plain HTML, CSS and JavaScript, with no build step.
+### Read in a better light.
+**اقرأ في ضوءٍ أجمل**
 
-## Run it
+A beautiful, private PDF reader for people who love to read.<br>
+A desk lamp that follows your eyes, pens that feel like real ink, and pages that turn like a real book.
 
-Browsers block ES modules on `file://`, so serve the folder:
+<br>
+
+[![Open eqra2](https://img.shields.io/badge/Open_eqra2-Free_in_your_browser-b8862f?style=for-the-badge)](https://ezzeldine22.github.io/eqra2/)
+
+![No sign-up](https://img.shields.io/badge/No_sign--up-161b26?style=flat-square)
+![100% private](https://img.shields.io/badge/100%25_private-161b26?style=flat-square)
+![Light and fast](https://img.shields.io/badge/Light_%26_fast-161b26?style=flat-square)
+![English and Arabic](https://img.shields.io/badge/English_%2B_Arabic-161b26?style=flat-square)
+![Phone, tablet, desktop](https://img.shields.io/badge/Phone_·_Tablet_·_Desktop-161b26?style=flat-square)
+
+<br>
+
+<img src="docs/screenshots/landing.png" alt="The eqra2 library: drop a PDF to begin" width="820" />
+
+</div>
+
+<br>
+
+## Why eqra2?
+
+Most PDF readers feel like office software: grey toolbars, harsh white light, and pages that scroll forever. **eqra2 is built for reading**, the slow, focused, enjoyable kind.
+
+- **Open any PDF in seconds.** Drop it in, no account, no upload, no waiting.
+- **Read the way you read on paper.** Warm light, real page turns, a ribbon, folded corners, notes in the margin.
+- **Stay in the zone.** Calm ambience, a focus timer, Quran recitation and a zen mode that clears everything away.
+
+Your books never leave your device. eqra2 has no servers that see your files: everything is saved privately in your own browser.
+
+<br>
+
+## ✨ The desk lamp
+
+<img src="docs/screenshots/desk-lamp.png" alt="Desk lamp mode lighting one paragraph while the rest of the room is dark" width="820" />
+
+Dim the room and let a warm reading lamp follow your eyes down the page. The lines you're reading glow, everything else fades away.
+
+- **Reading strip** or **round pool of light**
+- Adjust the **beam size, warmth** (candle to daylight) and **how dark the room gets**
+- Follows your mouse, moves line by line with the arrow keys, or follows your finger on a phone
+
+<br>
+
+## 🖋️ Write like it's paper
+
+<img src="docs/screenshots/ink-and-notes.png" alt="Highlights, a handwritten note, underlines and a brush stroke on a page" width="820" />
+
+Six pens, each with its own feel: **fountain pen, ballpoint, felt-tip, brush, pencil** with real paper grain, and an **angled calligraphy nib** that's lovely for Arabic letters.
+
+- **Highlight text** in five colors and attach notes to any passage
+- **Write in the margins** in handwriting or an elegant serif
+- **Hold the pen still** at the end of a stroke and it snaps into a perfect **line, rectangle or circle**
+- Click any drawing later to **move, resize, rotate, recolor, duplicate or delete** it
+- Everything is undoable, and every note exports to **Markdown** in one click
+
+<br>
+
+## 📖 Turn real pages
+
+<img src="docs/screenshots/book-mode.png" alt="Two-page book mode with a page curling over as it turns" width="820" />
+
+Switch on **two-page book mode** and your PDF becomes a book: open spreads with a soft spine, and pages that curl as they turn. Drag a corner, use the arrow keys, scroll or swipe.
+
+- **Page edges** that grow on one side and shrink on the other as you read
+- A **silk ribbon** that keeps your place
+- **Dog-ears**: fold a corner to save a page
+- Colored **index tabs** on the page edge that jump to your sections
+- A **bookshelf** library with your books as spines on a wooden shelf
+- A soft, calm **page-turn sound**
+
+Every one of these is optional. Switch each on or off in the **Book feel** panel.
+
+<br>
+
+## 🌙 Read in Arabic, listen to the Quran
+
+<img src="docs/screenshots/arabic-and-quran.png" alt="The Arabic interface with an Arabic book turning right to left and the Quran player on screen" width="820" />
+
+eqra2 speaks **Arabic** as a first-class language, not as an afterthought.
+
+- A complete **Arabic interface** with right-to-left layout and the logo **إِ · ٱقۡرَأۡ**
+- The **iPhone's own Arabic font** (SF Arabic) on Apple devices, with a close match everywhere else
+- **Arabic books are detected automatically** and open and turn **right to left**, just like a printed Arabic book
+- **Search that understands Arabic**: diacritics and letter variants (أ إ آ ا, ة ه, ى ي) are matched for you
+- **Quran recitation** by famous reciters (Mishary Alafasy, Abdul Basit, Al-Sudais, Al-Husary, Al-Minshawi, Maher Al-Muaiqly and 200+ more), with a small player that stays on screen while you read. It always plays on its own, never mixed with other sounds.
+
+<br>
+
+## 🎧 Focus, notes and everything in between
+
+<img src="docs/screenshots/focus-and-notes.png" alt="Dark theme with the notes sidebar and the focus panel open" width="820" />
+
+- **Ambience**: soft rain, a quiet café, a fireplace and ocean waves, generated live, mix as you like
+- **Focus timer** (Pomodoro) and **zen mode** that hides the whole interface
+- **Sidebar** with the book's outline, page thumbnails, all your notes, and fast full-text search
+- **Light, sepia and dark** themes, where dark mode turns the pages dark too
+- **Remembers your place** in every book, with a progress bar while you read
+
+<br>
+
+## How eqra2 compares
+
+| | Typical web PDF reader | **eqra2** |
+| --- | :---: | :---: |
+| Open a PDF without an account | Sometimes | **Always** |
+| Your files stay on your device | Rarely | **Always** |
+| Desk lamp reading mode | | **✓** |
+| 6 pen styles, with pen pressure support | | **✓** |
+| Hand-drawn shapes snap to clean shapes | | **✓** |
+| Real page turns and book mode | | **✓** |
+| Ribbon, dog-ears and index tabs | | **✓** |
+| Full Arabic interface and right-to-left books | Rarely | **✓** |
+| Quran recitation and ambience while reading | | **✓** |
+| Price | Often a subscription | **Free** |
+
+<br>
+
+## Get started
+
+1. Open **[ezzeldine22.github.io/eqra2](https://ezzeldine22.github.io/eqra2/)**
+2. Drop in any PDF
+3. Press **L** for the desk lamp, **K** for book mode, and **?** to see every shortcut
+
+<details>
+<summary><b>Keyboard shortcuts</b></summary>
+
+<br>
+
+| Key | Action | Key | Action |
+| --- | --- | --- | --- |
+| `V` | Read and select | `L` | Desk lamp |
+| `P` | Pen | `K` | Two-page book |
+| `H` | Marker | `D` | Fold the page corner |
+| `S` | Shapes | `M` | Ribbon bookmark |
+| `T` | Text | `F` | Focus panel |
+| `E` | Eraser | `Z` | Zen mode |
+| `B` | Sidebar | `Ctrl F` | Search |
+| `Ctrl Z` | Undo | `Ctrl Shift Z` | Redo |
+| `+` / `−` | Zoom | `0` | Fit width |
+| `← →` | Turn pages (book mode) | `R` | Rotate a selected drawing 90° |
+
+</details>
+
+<details>
+<summary><b>Run it yourself</b></summary>
+
+<br>
+
+eqra2 is plain HTML, CSS and JavaScript. There's no build step and nothing to install.
 
 ```bash
 python3 serve.py
 ```
 
-Then open http://localhost:5173 and drop in a PDF.
+Then open http://localhost:5173 and drop in a PDF. `sample.pdf` is a short sample book to try.
 
-## Publishing an update
+**Publishing an update:** run `python3 stamp.py` before every push. It fingerprints each script and stylesheet so visitors always get the newest files instead of a stale cached copy.
 
-Run this before every push:
-
-```bash
-python3 stamp.py
-```
-
-It stamps every script and stylesheet in `index.html` with a fingerprint of its contents, so visitors always get the newest files instead of a stale cached copy. `sample.pdf` is a 15-page test document that includes an outline.
-
-## Features
-
-- **Desk lamp** (`L`): a warm reading strip or a pool of light that follows your mouse, with keyboard and touch support. Long-press or right-click the bulb to change the beam size, warmth and room darkness.
-- **Ink**: six pens to choose from (fountain pen, ballpoint, felt-tip, brush, pencil with paper grain, and an angled calligraphy nib), a marker that draws straight lines with `Shift`, shapes, handwritten or serif text notes (click a note to edit it, drag it to move it), an eraser, and undo/redo. With the pointer tool (`V`), click any finished drawing or shape to move it, resize it from the corners, rotate it with the top handle (`Shift` snaps to 15°, `R` turns it 90°), recolor it, duplicate it (`Ctrl D`) or delete it (`Del`). Hold the pen still at the end of a stroke to snap it into a clean line, circle or box. On tablets with a stylus, fingers scroll and only the pen draws.
-- **Highlights and notes**: select text to highlight it in one of five colors or attach a note. Everything is listed in the Notes tab and exports to Markdown.
-- **Sidebar** (`B`): outline, page thumbnails, notes, and full-text search (`Ctrl F`).
-- **Progress**: remembers your page and zoom, shows a progress bar, and keeps a shelf of recent documents.
-- **Focus** (`F`): generated ambient sounds (rain, café, fireplace, waves), a Pomodoro timer, and zen mode (`Z`).
-- **Book feel** (book icon in the top bar or the library): every option below can be switched on or off.
-  - **Two-page book** (`K`): open spreads with a shaded spine. Turn pages by dragging a page corner, clicking the edge, using the arrow keys, scrolling or swiping. Optional page-thickness edges and a page-turn sound.
-  - **Dog-ears** (`D`): click a page's top corner to fold it.
-  - **Ribbon bookmark** (`M`): a silk ribbon that keeps your place.
-  - **Index tabs**: colored tabs on the page edge that jump to sections.
-  - **Bookshelf**: the library as book spines on a wooden shelf.
-- **Arabic** (ع button): the logo becomes إِ / ٱقۡرَأۡ, with a full Arabic interface with right-to-left layout, in the iPhone's Arabic font (SF Arabic) on Apple devices and IBM Plex Sans Arabic elsewhere. Arabic PDFs are detected automatically: search ignores diacritics and letter variants, and in book mode they open and turn right to left.
-- **Quran recitation** (Focus panel): full surahs by famous reciters such as Mishary Alafasy, Abdul Basit, Al-Sudais, Al-Husary and Al-Minshawi, from the free [mp3quran.net](https://mp3quran.net) API. It always plays alone: starting it pauses the ambience, and starting ambience pauses it. A small player can stay on screen while you read (switch it off in the Quran section).
-- **Themes**: light, sepia and dark. In dark mode the pages are inverted too.
-
-Everything is stored in IndexedDB in your browser. Nothing is uploaded.
-
-## Files
+**Built with** [PDF.js](https://mozilla.github.io/pdf.js/) for rendering, [perfect-freehand](https://github.com/steveruizok/perfect-freehand) for ink, [Tabler Icons](https://tabler.io/icons), and fonts from Google Fonts (Fraunces, Inter, Caveat, IBM Plex Sans Arabic, Amiri, Aref Ruqaa). Quran audio comes from the free [mp3quran.net](https://mp3quran.net) API.
 
 | Path | What it does |
 | --- | --- |
 | `index.html` | App shell |
-| `css/tokens.css` | Colors, fonts and themes |
-| `css/app.css` | Layout and components |
-| `css/lamp.css` | Lamp effect |
-| `css/book.css` | Book feel styles |
-| `js/main.js` | Boot, routing, toolbar, shortcuts |
-| `js/pdf-view.js` | PDF.js rendering, zoom, navigation |
-| `js/ink.js` | Pen, marker, shapes, text, eraser |
-| `js/select.js` | Selecting and editing finished drawings |
-| `js/shapes.js` | Hold-to-snap shape recognition |
-| `js/features.js` | Book feel on/off settings |
-| `js/book.js` | Two-page book mode, page turns, edges, sound |
-| `js/marks.js` | Dog-ears, ribbon, index tabs |
-| `js/shelf.js` | Bookshelf |
-| `js/highlights.js` | Text highlights, notes, export |
+| `css/` | Design tokens, layout, lamp and book styles |
+| `js/main.js` | Startup, routing, toolbar, shortcuts |
+| `js/pdf-view.js` | PDF rendering, zoom, navigation |
+| `js/ink.js`, `js/shapes.js`, `js/select.js` | Pens, shape snapping, editing drawings |
+| `js/highlights.js` | Highlights, notes, Markdown export |
 | `js/lamp.js` | Desk lamp |
-| `js/sidebar.js` / `js/search.js` | Outline, thumbnails, search |
-| `js/progress.js` | Reading progress |
-| `js/focus.js` | Sounds, timer, zen mode |
-| `js/quran.js` | Quran recitation player |
-| `js/i18n.js` | English and Arabic interface text |
-| `js/state.js` / `js/store.js` | Shared state, undo history, IndexedDB |
+| `js/book.js`, `js/marks.js`, `js/shelf.js` | Book mode, ribbon, dog-ears, tabs, bookshelf |
+| `js/focus.js`, `js/quran.js` | Ambience, focus timer, zen mode, Quran player |
+| `js/i18n.js` | English and Arabic |
+| `js/sidebar.js`, `js/search.js` | Outline, thumbnails, search |
+| `js/state.js`, `js/store.js`, `js/features.js` | State, undo history, storage, settings |
 
-## Made by
+</details>
 
-Made with ♥ by **Zoz**: [GitHub](https://github.com/ezzeldine22) · [LinkedIn](https://www.linkedin.com/in/ezzeldine-reda-695543250/)
+<br>
+
+<div align="center">
+
+### Made with ♥ by Zoz
+
+[![GitHub](https://img.shields.io/badge/GitHub-ezzeldine22-161b26?style=for-the-badge&logo=github)](https://github.com/ezzeldine22)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Ezzeldine_Reda-0a66c2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/ezzeldine-reda-695543250/)
+
+If eqra2 makes your reading a little better, give it a ⭐ and share it with someone who loves books.
+
+</div>
