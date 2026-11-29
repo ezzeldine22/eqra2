@@ -2,13 +2,15 @@
 // click to select, drag to move, corner handles to resize, top handle to rotate,
 // plus recolor, rotate 90°, duplicate and delete. Everything is undoable.
 import { t } from './i18n.js';
-import { S, on, uid, pageItems, addItems, removeItems, updateItem, INK_COLORS, MARKER_COLORS } from './state.js';
+import { S, on, emit, uid, commit, pageItems, addItems, removeItems, updateItem, INK_COLORS, MARKER_COLORS } from './state.js';
 import { samplePoints, itemSvg, geomBBox, centerOf, rotatePoint, toLocal } from './ink.js';
-import { $, toast } from './ui.js';
+import { $, toast, safeId } from './ui.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-let sel = null;          // { page, id }
+let sel = null;          // { page, id }  one selected item
 let box = null;          // selection box element
+let group = null;        // { page, ids }  several items selected together (box selection / Shift+click)
+let gbox = null;         // group box element
 const menu = $('#inkmenu');
 
 const isDrawing = it => it && it.t !== 'text';
@@ -57,6 +59,7 @@ export function deselect() {
   sel = null;
   box?.remove();
   box = null;
+  clearGroup();
   menu.hidden = true;
 }
 
@@ -94,8 +97,11 @@ function preview(it, patch) {
 }
 
 function showMenu() {
+  if (group) { showGroupMenu(); return; }
   const it = current();
   if (!it) return;
+  $('#ink-count').hidden = true;
+  $('#ink-rot').hidden = false;
   const colors = it.t === 'hl' ? MARKER_COLORS : INK_COLORS;
   $('#ink-swatches').innerHTML = colors.map(c =>
     `<button class="swatch${c.c === it.c ? ' active' : ''}" data-c="${c.c}" style="background:${c.c}" aria-label="${t(c.name)}" data-tip="${t(c.name)}"></button>`).join('');
@@ -103,8 +109,9 @@ function showMenu() {
   positionMenu();
 }
 function positionMenu() {
-  if (!box || menu.hidden) return;
-  const r = box.getBoundingClientRect();
+  const b = box || gbox;
+  if (!b || menu.hidden) return;
+  const r = b.getBoundingClientRect();
   const w = menu.offsetWidth, h = menu.offsetHeight;
   let top = r.top - h - 34;
   if (top < 76) top = r.bottom + 14;
@@ -208,8 +215,172 @@ function showAngle(ev, deg) {
 }
 function hideAngle() { if (angleTip) angleTip.hidden = true; }
 
+// ---------- group selection: drag a box, or Shift+click ----------
+function groupItems() {
+  if (!group) return [];
+  const arr = pageItems(group.page);
+  return group.ids.map(id => arr.find(i => i.id === id)).filter(Boolean);
+}
+
+/** the item's outline on the page, rotation and text notes included */
+function worldBox(it, p) {
+  let pts;
+  if (it.t === 'text') {
+    const el = p.notes.querySelector(`[data-id="${safeId(it.id)}"]`);
+    const w = el ? el.offsetWidth : 40, h = el ? el.offsetHeight : 20;
+    pts = [[it.x, it.y], [it.x + w, it.y], [it.x + w, it.y + h], [it.x, it.y + h]];
+  } else {
+    pts = samplePoints(it);
+    if (it.rot) { const [cx, cy] = centerOf(it); pts = pts.map(([x, y]) => rotatePoint(x, y, cx, cy, it.rot)); }
+  }
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  const pd = it.t === 'text' ? 2 : pad(it) - 4;
+  return { x0: x0 - pd, y0: y0 - pd, x1: x1 + pd, y1: y1 + pd, pts };
+}
+
+function clearGroup() {
+  group = null;
+  gbox?.remove();
+  gbox = null;
+}
+
+/** select a set of items on one page (one item falls back to the normal single selection) */
+export function selectGroup(page, ids) {
+  ids = [...new Set(ids)];
+  sel = null; box?.remove(); box = null;
+  clearGroup();
+  if (!ids.length) { menu.hidden = true; return; }
+  if (ids.length === 1) { select(page, ids[0]); showMenu(); return; }
+  group = { page, ids };
+  drawGroup();
+  showGroupMenu();
+}
+
+function drawGroup(dx = 0, dy = 0) {
+  const p = group && S.viewer.pages[group.page - 1];
+  const items = groupItems();
+  if (!p || items.length < 2) { const left = items.map(i => i.id); const pg = group?.page; clearGroup(); if (pg && left.length === 1) select(pg, left[0]); else menu.hidden = true; return; }
+  if (!gbox || gbox.parentNode !== p.ov) {
+    gbox?.remove();
+    gbox = document.createElement('div');
+    gbox.className = 'sel-box group';
+    p.ov.appendChild(gbox);
+  }
+  const boxes = items.map(it => worldBox(it, p));
+  const u = boxes.reduce((a, b) => ({ x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) }),
+    { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity });
+  const gp = 6;
+  gbox.style.left = u.x0 - gp + 'px';
+  gbox.style.top = u.y0 - gp + 'px';
+  gbox.style.width = u.x1 - u.x0 + gp * 2 + 'px';
+  gbox.style.height = u.y1 - u.y0 + gp * 2 + 'px';
+  gbox.style.transform = dx || dy ? `translate(${dx}px, ${dy}px)` : '';
+  // a light outline around each selected item
+  gbox.innerHTML = boxes.map(b => `<span class="gitem" style="left:${b.x0 - u.x0 + gp}px;top:${b.y0 - u.y0 + gp}px;width:${b.x1 - b.x0}px;height:${b.y1 - b.y0}px"></span>`).join('');
+}
+
+function showGroupMenu() {
+  if (!group) return;
+  const n = groupItems().length;
+  const count = $('#ink-count');
+  count.hidden = false;
+  count.textContent = t('{n} selected', { n });
+  $('#ink-rot').hidden = true;
+  $('#ink-swatches').innerHTML = INK_COLORS.map(c =>
+    `<button class="swatch" data-c="${c.c}" style="background:${c.c}" aria-label="${t(c.name)}" data-tip="${t(c.name)}"></button>`).join('');
+  menu.hidden = false;
+  positionMenu();
+}
+
+/** apply before/after patches to many items as one undo step */
+function commitPatches(page, list) {
+  const apply = which => {
+    const arr = pageItems(page);
+    list.forEach(e => { const live = arr.find(i => i.id === e.id); if (live) Object.assign(live, e[which]); });
+    emit('ink', page);
+  };
+  commit({ redo: () => apply('after'), undo: () => apply('before') });
+}
+function moveGroupBy(dx, dy) {
+  const items = groupItems();
+  commitPatches(group.page, items.map(it => it.t === 'text'
+    ? { id: it.id, before: { x: it.x, y: it.y }, after: { x: r2(it.x + dx), y: r2(it.y + dy) } }
+    : { id: it.id, before: geomOf(it), after: { ...mapped(it, (x, y) => [x + dx, y + dy]), rot: it.rot || 0 } }));
+}
+
+function startGroupMove(e, p) {
+  const s = S.viewer.scale;
+  const sx = e.clientX, sy = e.clientY;
+  const items = groupItems();
+  // remember each drawing's own transform (rotation) so the preview can add a shift on top
+  const base = new Map(items.filter(it => it.t !== 'text').map(it => {
+    const el = p.svg.querySelector(`[data-id="${safeId(it.id)}"]`);
+    return [it.id, { el, tf: el?.getAttribute('transform') || '' }];
+  }));
+  let moved = false, dx = 0, dy = 0;
+  drag(e, ev => {
+    dx = (ev.clientX - sx) / s; dy = (ev.clientY - sy) / s;
+    if (!moved && Math.hypot(dx * s, dy * s) < 3) return;
+    moved = true;
+    // preview: drawings get a temporary transform, notes slide with the box
+    for (const it of items) {
+      if (it.t === 'text') {
+        const el = p.notes.querySelector(`[data-id="${safeId(it.id)}"]`);
+        if (el) { el.style.left = it.x + dx + 'px'; el.style.top = it.y + dy + 'px'; }
+      } else {
+        const { el, tf } = base.get(it.id) || {};
+        el?.setAttribute('transform', `translate(${dx} ${dy}) ${tf}`.trim());
+      }
+    }
+    gbox.style.transform = `translate(${dx}px, ${dy}px)`;
+  }, () => {
+    if (moved) moveGroupBy(dx, dy);
+  });
+}
+
+function startMarquee(e, p, additive) {
+  const s = S.viewer.scale;
+  const a = S.viewer.toPage(p, e.clientX, e.clientY);
+  const before = additive ? (group ? [...group.ids] : sel && sel.page === p.n ? [sel.id] : []) : [];
+  if (!additive) deselect();
+  const m = document.createElement('div');
+  m.className = 'marquee';
+  p.ov.appendChild(m);
+  let rect = null, active = false;
+  const move = ev => {
+    if (ev.pointerId !== e.pointerId) return;
+    const q = S.viewer.toPage(p, ev.clientX, ev.clientY);
+    if (!active && Math.hypot((q.x - a.x) * s, (q.y - a.y) * s) < 4) return;
+    if (!active) { active = true; S.inkGesture = true; getSelection().removeAllRanges(); }
+    rect = { x0: Math.min(a.x, q.x), y0: Math.min(a.y, q.y), x1: Math.max(a.x, q.x), y1: Math.max(a.y, q.y) };
+    Object.assign(m.style, { left: rect.x0 + 'px', top: rect.y0 + 'px', width: rect.x1 - rect.x0 + 'px', height: rect.y1 - rect.y0 + 'px' });
+  };
+  const up = ev => {
+    if (ev.pointerId !== e.pointerId) return;
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+    m.remove();
+    if (!active || !rect) return;   // a plain click on empty space just clears the selection
+    const inside = ([x, y]) => x >= rect.x0 && x <= rect.x1 && y >= rect.y0 && y <= rect.y1;
+    const hits = pageItems(p.n).filter(it => {
+      const wb = worldBox(it, p);
+      if (wb.x1 < rect.x0 || wb.x0 > rect.x1 || wb.y1 < rect.y0 || wb.y0 > rect.y1) return false;
+      return it.t === 'text' || wb.pts.some(inside);
+    }).map(it => it.id);
+    selectGroup(p.n, additive ? before.concat(hits) : hits);
+  };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+}
+
 // ---------- actions ----------
 function recolor(c) {
+  if (group) {
+    const items = groupItems().filter(i => i.c !== c);
+    if (items.length) commitPatches(group.page, items.map(it => ({ id: it.id, before: { c: it.c }, after: { c } })));
+    return;
+  }
   const it = current();
   if (!it || it.c === c) return;
   updateItem(sel.page, it.id, { c: it.c }, { c });
@@ -221,6 +392,16 @@ function rotate90() {
   updateItem(sel.page, it.id, { rot: rot0 }, { rot: r2((rot0 + 90) % 360) });
 }
 function duplicate() {
+  if (group) {
+    const off = 14, page = group.page;
+    const copies = groupItems().map(it => {
+      const c = { ...JSON.parse(JSON.stringify(it)), id: uid() };
+      return it.t === 'text' ? { ...c, x: r2(it.x + off), y: r2(it.y + off) } : { ...c, ...mapped(it, (x, y) => [x + off, y + off]) };
+    });
+    addItems(copies.map(item => ({ page, item })));
+    selectGroup(page, copies.map(c => c.id));
+    return;
+  }
   const it = current();
   if (!it) return;
   const off = 14;
@@ -231,6 +412,13 @@ function duplicate() {
   showMenu();
 }
 function remove() {
+  if (group) {
+    const page = group.page, items = groupItems();
+    deselect();
+    removeItems(items.map(item => ({ page, item })));
+    toast(t('{n} items deleted. Press Ctrl Z to undo.', { n: items.length }));
+    return;
+  }
   const it = current();
   if (!it) return;
   const page = sel.page;
@@ -251,12 +439,25 @@ export function initSelect(pagesEl) {
     const it = current();
     const claim = () => { e.preventDefault(); e.stopPropagation(); S.inkGesture = true; };
 
+    const hit = hitTest(p, S.viewer.toPage(p, e.clientX, e.clientY));
+    if (hit && e.shiftKey) {
+      // Shift+click adds a drawing to the selection, or takes it out (checked first, so it also works on an already-selected drawing)
+      claim();
+      getSelection().removeAllRanges();
+      const ids = group && group.page === p.n ? [...group.ids] : sel && sel.page === p.n ? [sel.id] : [];
+      const i = ids.indexOf(hit.id);
+      if (i >= 0) ids.splice(i, 1); else ids.push(hit.id);
+      selectGroup(p.n, ids);
+      return;
+    }
+    if (group && group.page === p.n && e.target.closest('.sel-box.group') && !e.shiftKey) { claim(); startGroupMove(e, p); return; }
+
     if (it && e.target.closest('.sel-box .rot')) { claim(); startRotate(e, p, it); return; }
     const handle = e.target.closest('.sel-box .h');
     if (it && handle) { claim(); startResize(e, p, it, handle.dataset.h); return; }
     if (it && e.target.closest('.sel-box')) { claim(); startMove(e, p, it); return; }
 
-    const hit = hitTest(p, S.viewer.toPage(p, e.clientX, e.clientY));
+    if (hit && group && group.ids.includes(hit.id)) { claim(); startGroupMove(e, p); return; }
     if (hit) {
       claim();
       getSelection().removeAllRanges();
@@ -264,7 +465,16 @@ export function initSelect(pagesEl) {
       startMove(e, p, hit);
       return;
     }
-    if (sel) deselect();
+    // drag on empty space (or Ctrl/Cmd + drag anywhere) draws a selection box.
+    // Starting on text keeps normal text selection; touch keeps scrolling.
+    const onText = e.target.closest('.textLayer span');
+    if (e.pointerType !== 'touch' && (!onText || e.ctrlKey || e.metaKey) && !e.target.closest('.dogear, .tz, .note-badge')) {
+      e.preventDefault();
+      e.stopPropagation();
+      startMarquee(e, p, e.shiftKey);
+      return;
+    }
+    if (sel || group) deselect();
   }, true);
 
   // hover feedback
@@ -281,6 +491,7 @@ export function initSelect(pagesEl) {
 
   on('ink', page => {
     if (sel && sel.page === page) { drawBox(); if (!menu.hidden) showMenu(); }
+    if (group && group.page === page) { drawGroup(); if (group && !menu.hidden) showGroupMenu(); }
     if (S.tool !== 'read' && S.tool !== 'text') selectionHint();
   });
   on('tool', () => { deselect(); document.body.classList.remove('over-ink'); });
@@ -295,11 +506,23 @@ export function initSelect(pagesEl) {
   $('#ink-dup').addEventListener('click', duplicate);
   $('#ink-del').addEventListener('click', remove);
   document.addEventListener('pointerdown', e => {
-    if (sel && !menu.contains(e.target) && !document.getElementById('pages').contains(e.target)) deselect();
+    if ((sel || group) && !menu.contains(e.target) && !document.getElementById('pages').contains(e.target)) deselect();
   });
 
   addEventListener('keydown', e => {
-    if (!sel || e.target.closest?.('input, textarea, [contenteditable="true"], [contenteditable="plaintext-only"]')) return;
+    if ((!sel && !group) || e.target.closest?.('input, textarea, [contenteditable="true"], [contenteditable="plaintext-only"]')) return;
+    if (group) {
+      if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); remove(); }
+      else if (e.key === 'Escape') deselect();
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicate(); }
+      else if (e.key.startsWith('Arrow')) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const step = e.shiftKey ? 10 : 1;
+        moveGroupBy(e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0, e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0);
+      }
+      return;
+    }
     const it = current();
     if (!it) return;
     if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); remove(); }

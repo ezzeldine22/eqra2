@@ -64,6 +64,7 @@ Six pens, each with its own feel: **fountain pen, ballpoint, felt-tip, brush, pe
 - **Write in the margins** in handwriting or an elegant serif
 - **Hold the pen still** at the end of a stroke and it snaps into a perfect **line, rectangle or circle**
 - Click any drawing later to **move, resize, rotate, recolor, duplicate or delete** it
+- **Drag a box** on empty space to select several drawings, shapes and notes at once, and move, recolor, duplicate or delete them together (**Shift + click** adds or removes one)
 - Everything is undoable, and every note exports to **Markdown** in one click
 
 <br>

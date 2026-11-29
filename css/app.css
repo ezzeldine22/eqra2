@@ -467,6 +467,23 @@ body[data-tool="text"] .tnote:hover .grip, body[data-tool="text"] .tnote:focus .
 .sel-box .h.ne { left: 100%; top: 0; cursor: nesw-resize; }
 .sel-box .h.sw { left: 0; top: 100%; cursor: nesw-resize; }
 .sel-box .h.se { left: 100%; top: 100%; cursor: nwse-resize; }
+/* box selection */
+.marquee {
+  position: absolute; pointer-events: none; z-index: 8;
+  border: calc(1.2px / var(--s)) dashed var(--gold);
+  background: rgba(184, 134, 47, .08);
+  border-radius: calc(3px / var(--s));
+}
+.sel-box.group { background: rgba(184, 134, 47, .04); }
+.sel-box.group .gitem {
+  position: absolute; pointer-events: none;
+  border: calc(1px / var(--s)) dotted rgba(184, 134, 47, .75);
+  border-radius: calc(3px / var(--s));
+}
+[data-theme="dark"] .marquee { filter: invert(1) hue-rotate(180deg); }
+.ink-count {
+  font-size: 12.5px; font-weight: 600; color: var(--gold); padding: 0 8px 0 6px; white-space: nowrap;
+}
 .sel-box .rot-stem {
   position: absolute; left: 50%; top: calc(-22px / var(--s)); width: calc(1.5px / var(--s)); height: calc(22px / var(--s));
   background: var(--gold); transform: translateX(-50%); pointer-events: none;

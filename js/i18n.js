@@ -259,6 +259,8 @@ const AR = {
   'Delete (Del)': 'حذف (Del)',
   'Delete drawing': 'حذف الرسم',
   'Drawing deleted. Press Ctrl Z to undo.': 'حُذف الرسم. اضغط Ctrl Z للتراجع.',
+  '{n} selected': '{n} محددة',
+  '{n} items deleted. Press Ctrl Z to undo.': 'حُذفت {n} عناصر. اضغط Ctrl Z للتراجع.',
   'Drag to rotate. Hold Shift to snap.': 'اسحب للتدوير. اضغط Shift للتدوير بخطوات.',
   'Tip: switch to the pointer (V) and click a drawing to move, resize, rotate, recolor or delete it.':
     'نصيحة: اختر المؤشر (V) وانقر على أي رسم لتحريكه أو تغيير حجمه أو تدويره أو تلوينه أو حذفه.',
@@ -306,6 +308,8 @@ const AR = {
   'while marking: straight line': 'أثناء التظليل: خط مستقيم',
   'Turn pages in book mode': 'قلب الصفحات في وضع الكتاب',
   'Fold the page corner': 'طيّ زاوية الصفحة',
+  'Drag on empty space: select several drawings': 'اسحب على مساحة فارغة: لتحديد عدة رسومات',
+  '+ click: add to the selection': '+ نقرة: للإضافة إلى التحديد',
   'Tip: hold the pen still at the end of a stroke to turn it into a clean line, circle or box.':
     'نصيحة: أبقِ القلم ثابتًا في نهاية الخط ليتحول إلى خط مستقيم أو دائرة أو مستطيل.',
 };
