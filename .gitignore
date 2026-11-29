@@ -1,0 +1,9 @@
+# local tooling
+.claude/
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/

@@ -1,0 +1,66 @@
+/* Desk lamp: a dark room with a moving beam of warm light.
+   Layers are oversized and moved with transforms only, so they stay smooth. */
+#lamp {
+  position: fixed; inset: 0; z-index: 20; pointer-events: none;
+  opacity: 0; transition: opacity .6s var(--ease);
+  --ly: 50vh; --lx: 50vw; --lh: 150px;
+  --dim: .82;
+  --warm: 255, 196, 120;
+  overflow: hidden;
+}
+body.lamp-on #lamp { opacity: 1; }
+
+/* ---------- strip ---------- */
+#lamp .lamp-shade,
+#lamp .lamp-glow { position: absolute; left: 0; width: 100%; will-change: transform; }
+
+#lamp[data-style="strip"] .lamp-shade {
+  top: -150vh; height: 300vh;
+  transform: translate3d(0, var(--ly), 0);
+  background: linear-gradient(to bottom,
+    rgba(7, 8, 12, var(--dim)) 0,
+    rgba(7, 8, 12, var(--dim)) calc(150vh - var(--lh) / 2 - 46px),
+    rgba(7, 8, 12, calc(var(--dim) * .45)) calc(150vh - var(--lh) / 2 - 16px),
+    rgba(7, 8, 12, 0) calc(150vh - var(--lh) / 2),
+    rgba(7, 8, 12, 0) calc(150vh + var(--lh) / 2),
+    rgba(7, 8, 12, calc(var(--dim) * .45)) calc(150vh + var(--lh) / 2 + 16px),
+    rgba(7, 8, 12, var(--dim)) calc(150vh + var(--lh) / 2 + 46px),
+    rgba(7, 8, 12, var(--dim)) 100%);
+}
+#lamp[data-style="strip"] .lamp-glow {
+  top: -150vh; height: 300vh;
+  transform: translate3d(0, var(--ly), 0);
+  background:
+    radial-gradient(ellipse 42vw calc(var(--lh) * .75) at var(--lx) 150vh, rgba(var(--warm), .2), rgba(var(--warm), 0) 100%),
+    linear-gradient(to bottom,
+      rgba(var(--warm), .08) 0,
+      rgba(var(--warm), .08) calc(150vh - var(--lh) / 2 - 46px),
+      rgba(var(--warm), .26) calc(150vh - var(--lh) / 2),
+      rgba(var(--warm), .26) calc(150vh + var(--lh) / 2),
+      rgba(var(--warm), .08) calc(150vh + var(--lh) / 2 + 46px),
+      rgba(var(--warm), .08) 100%);
+}
+
+/* ---------- pool ---------- */
+#lamp[data-style="pool"] .lamp-shade {
+  top: 0; left: 0; width: 300vmax; height: 300vmax;
+  margin: -150vmax 0 0 -150vmax;
+  transform: translate3d(var(--lx), var(--ly), 0);
+  background: radial-gradient(circle at 50% 50%,
+    rgba(7, 8, 12, 0) 0,
+    rgba(7, 8, 12, 0) calc(var(--lh) * .9),
+    rgba(7, 8, 12, calc(var(--dim) * .55)) calc(var(--lh) * 1.35),
+    rgba(7, 8, 12, var(--dim)) calc(var(--lh) * 1.9));
+}
+#lamp[data-style="pool"] .lamp-glow {
+  top: 0; left: 0; width: calc(var(--lh) * 3.2); height: calc(var(--lh) * 3.2);
+  margin: calc(var(--lh) * -1.6) 0 0 calc(var(--lh) * -1.6);
+  transform: translate3d(var(--lx), var(--ly), 0);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--warm), .3) 0, rgba(var(--warm), .12) 45%, rgba(var(--warm), 0) 70%);
+}
+
+[data-theme="dark"] #lamp .lamp-glow { opacity: .55; }
+
+/* the toolbar glows a little when the lamp is on */
+body.lamp-on .topbar, body.lamp-on #toolbar, body.lamp-on #sidebar { box-shadow: var(--shadow), 0 0 0 .5px rgba(var(--warm), .25); }

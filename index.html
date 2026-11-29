@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>eqra2 — read in a better light</title>
+  <meta name="description" content="A calm, modern PDF reader with a desk lamp mode, smooth ink, highlights and notes." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23161b26'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-family='Georgia,serif' font-style='italic' font-size='40' fill='%23f2c36b'%3Ee%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..700,50;1,9..144,300..700,50&family=Inter:wght@400;500;600&family=Caveat:wght@400..700&display=swap" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/web/pdf_viewer.css" />
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/app.css" />
+  <link rel="stylesheet" href="css/lamp.css" />
+  <link rel="stylesheet" href="css/book.css" />
+  <script>
+    try {
+      var t = localStorage.getItem('lumen.theme');
+      if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = t;
+    } catch (e) {}
+  </script>
+</head>
+<body data-view="library" data-tool="read">
+
+  <!-- ============ Library / landing ============ -->
+  <section id="library" aria-label="Library">
+    <div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div>
+    <header class="lib-head">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">e</span>eqra2</div>
+      <div class="lib-actions">
+        <button class="icon-btn" id="lib-book" data-tip="Book feel" aria-label="Book feel settings"><i class="ti ti-book-2"></i></button>
+        <button class="icon-btn" id="lib-theme" data-tip="Theme" aria-label="Change theme"><i class="ti ti-sun-moon"></i></button>
+      </div>
+    </header>
+
+    <div class="hero">
+      <p class="eyebrow">A reader for people who love to read</p>
+      <h1>Read in a <em>better light.</em></h1>
+      <p class="lede">Open any PDF and get a desk lamp that follows your eyes, ink that feels like a real pen, and margins you can write in.</p>
+
+      <label class="dropzone" id="dropzone" tabindex="0">
+        <input type="file" id="file-input" accept="application/pdf,.pdf" hidden />
+        <div class="dz-art" aria-hidden="true">
+          <div class="dz-page">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            <div class="dz-beam"></div>
+          </div>
+        </div>
+        <div class="dz-copy">
+          <strong>Drop a PDF to begin</strong>
+          <span>or <u>choose a file</u>. It stays on your device.</span>
+        </div>
+      </label>
+    </div>
+
+    <section class="shelf" id="shelf" hidden>
+      <div class="shelf-head">
+        <h2>Continue reading</h2>
+        <div class="shelf-head-right">
+          <span class="muted" id="shelf-count"></span>
+          <div class="seg small-seg" id="shelf-view">
+            <button data-v="shelf" aria-label="Bookshelf view"><i class="ti ti-books"></i> Shelf</button>
+            <button data-v="grid" aria-label="Grid view"><i class="ti ti-layout-grid"></i> Grid</button>
+          </div>
+        </div>
+      </div>
+      <div class="shelf-grid" id="shelf-grid"></div>
+    </section>
+
+    <footer class="lib-foot muted">Everything is saved privately in this browser. Nothing is uploaded.</footer>
+  </section>
+
+  <!-- ============ Reader ============ -->
+  <section id="reader" aria-label="Reader">
+    <div id="progress" aria-hidden="true"><i></i></div>
+
+    <header class="topbar glass" id="topbar">
+      <div class="tb-left">
+        <button class="icon-btn" id="btn-home" data-tip="Library" aria-label="Back to library"><i class="ti ti-arrow-left"></i></button>
+        <button class="icon-btn" id="btn-sidebar" data-tip="Sidebar (B)" aria-label="Toggle sidebar"><i class="ti ti-layout-sidebar"></i></button>
+        <div class="doc-title" id="doc-title">Untitled</div>
+      </div>
+      <div class="tb-center">
+        <button class="icon-btn sm" id="btn-prev" aria-label="Previous page" data-tip="Previous page"><i class="ti ti-chevron-up"></i></button>
+        <label class="pager"><input id="page-input" inputmode="numeric" aria-label="Page number" value="1" /><span id="page-total">/ 1</span></label>
+        <button class="icon-btn sm" id="btn-next" aria-label="Next page" data-tip="Next page"><i class="ti ti-chevron-down"></i></button>
+      </div>
+      <div class="tb-right">
+        <span class="chip pomo-chip" id="pomo-chip" hidden><i class="ti ti-hourglass"></i><span>25:00</span></span>
+        <div class="zoom">
+          <button class="icon-btn sm" id="zoom-out" aria-label="Zoom out" data-tip="Zoom out (−)"><i class="ti ti-minus"></i></button>
+          <button class="zoom-val" id="zoom-val" data-tip="Fit width (0)">100%</button>
+          <button class="icon-btn sm" id="zoom-in" aria-label="Zoom in" data-tip="Zoom in (+)"><i class="ti ti-plus"></i></button>
+        </div>
+        <button class="icon-btn ribbon-btn" id="btn-ribbon" data-tip="Ribbon (M)" aria-label="Ribbon bookmark"><i class="ti ti-bookmark"></i></button>
+        <button class="icon-btn" id="btn-book" data-tip="Book feel" aria-label="Book feel settings"><i class="ti ti-book-2"></i></button>
+        <button class="icon-btn" id="btn-theme" data-tip="Theme" aria-label="Change theme"><i class="ti ti-sun-moon"></i></button>
+        <button class="icon-btn" id="btn-help" data-tip="Shortcuts (?)" aria-label="Keyboard shortcuts"><i class="ti ti-keyboard"></i></button>
+      </div>
+    </header>
+
+    <aside id="sidebar" class="glass" aria-label="Sidebar">
+      <nav class="sb-tabs" role="tablist">
+        <button role="tab" data-tab="outline" class="active"><i class="ti ti-list-tree"></i><span>Outline</span></button>
+        <button role="tab" data-tab="pages"><i class="ti ti-layout-grid"></i><span>Pages</span></button>
+        <button role="tab" data-tab="notes"><i class="ti ti-notes"></i><span>Notes</span><b class="badge" id="notes-count" hidden>0</b></button>
+        <button role="tab" data-tab="search"><i class="ti ti-search"></i><span>Search</span></button>
+      </nav>
+      <div class="sb-panel" data-panel="outline" id="outline-panel"></div>
+      <div class="sb-panel" data-panel="pages" id="thumbs-panel" hidden></div>
+      <div class="sb-panel" data-panel="notes" hidden>
+        <div class="notes-head">
+          <span class="muted" id="notes-sub">Highlights and notes</span>
+          <button class="text-btn" id="btn-export"><i class="ti ti-download"></i> Export</button>
+        </div>
+        <div id="marks-list" hidden></div>
+        <div id="notes-list"></div>
+      </div>
+      <div class="sb-panel" data-panel="search" hidden>
+        <div class="search-box">
+          <i class="ti ti-search"></i>
+          <input id="search-input" type="search" placeholder="Search this document" autocomplete="off" />
+          <div class="search-nav">
+            <button class="icon-btn xs" id="search-prev" aria-label="Previous result"><i class="ti ti-chevron-up"></i></button>
+            <button class="icon-btn xs" id="search-next" aria-label="Next result"><i class="ti ti-chevron-down"></i></button>
+          </div>
+        </div>
+        <div class="search-meta muted" id="search-meta"></div>
+        <div id="search-results"></div>
+      </div>
+    </aside>
+
+    <main id="viewport" tabindex="-1">
+      <div id="pages"></div>
+    </main>
+
+    <div id="lamp" aria-hidden="true">
+      <div class="lamp-shade"></div>
+      <div class="lamp-glow"></div>
+    </div>
+
+    <!-- index tabs on the page edge -->
+    <div id="tabs-rail" hidden></div>
+
+    <div class="popover glass" id="ribbon-pop" hidden>
+      <div class="pop-head"><strong>Ribbon bookmark</strong><span class="kbd">M</span></div>
+      <button class="row-btn" id="rb-place"><i class="ti ti-bookmark"></i><span>Place the ribbon on this page</span></button>
+      <button class="row-btn" id="rb-go" style="margin-top:8px" hidden><i class="ti ti-arrow-right"></i><span></span></button>
+    </div>
+
+    <div class="popover glass" id="tab-pop" hidden>
+      <div class="pop-head"><strong>New index tab</strong><span class="muted" id="tab-page" style="font-size:12px"></span></div>
+      <input id="tab-label" class="field" maxlength="40" autocomplete="off" />
+      <div class="swatches" id="tab-colors" style="margin:12px 0"></div>
+      <button class="btn primary" id="tab-save" style="width:100%"><i class="ti ti-plus"></i> Add tab</button>
+    </div>
+
+    <!-- contextual tool tray -->
+    <div id="tray" class="glass" hidden></div>
+
+    <nav id="toolbar" class="glass" aria-label="Tools">
+      <div class="tool-group" id="tool-group">
+        <span class="tool-pill" aria-hidden="true"></span>
+        <button class="tool" data-tool="read" data-tip="Read and select (V)" aria-label="Read"><i class="ti ti-pointer"></i></button>
+        <button class="tool" data-tool="pen" data-tip="Pen (P)" aria-label="Pen"><i class="ti ti-pencil"></i></button>
+        <button class="tool" data-tool="hl" data-tip="Marker (H)" aria-label="Marker"><i class="ti ti-highlight"></i></button>
+        <button class="tool" data-tool="shape" data-tip="Shapes (S)" aria-label="Shapes"><i class="ti ti-shape"></i></button>
+        <button class="tool" data-tool="text" data-tip="Text (T)" aria-label="Text"><i class="ti ti-typography"></i></button>
+        <button class="tool" data-tool="eraser" data-tip="Eraser (E)" aria-label="Eraser"><i class="ti ti-eraser"></i></button>
+      </div>
+      <span class="tb-sep"></span>
+      <button class="tool" id="btn-undo" data-tip="Undo (Ctrl Z)" aria-label="Undo" disabled><i class="ti ti-arrow-back-up"></i></button>
+      <button class="tool" id="btn-redo" data-tip="Redo (Ctrl Shift Z)" aria-label="Redo" disabled><i class="ti ti-arrow-forward-up"></i></button>
+      <span class="tb-sep"></span>
+      <button class="tool lamp-btn" id="btn-lamp" data-tip="Desk lamp (L)" aria-label="Desk lamp" aria-pressed="false"><i class="ti ti-bulb"></i></button>
+      <button class="tool" id="btn-focus" data-tip="Focus (F)" aria-label="Focus tools"><i class="ti ti-headphones"></i></button>
+      <button class="tool" id="btn-search" data-tip="Search (Ctrl F)" aria-label="Search"><i class="ti ti-search"></i></button>
+    </nav>
+
+    <!-- lamp settings -->
+    <div class="popover glass" id="lamp-pop" hidden>
+      <div class="pop-head"><strong>Desk lamp</strong><span class="kbd">L</span></div>
+      <div class="seg" id="lamp-style">
+        <button data-style="strip" class="active"><i class="ti ti-separator-horizontal"></i> Reading strip</button>
+        <button data-style="pool"><i class="ti ti-circle-dashed"></i> Light pool</button>
+      </div>
+      <label class="slider"><span>Beam</span><input type="range" id="lamp-size" min="60" max="420" step="1" /></label>
+      <label class="slider"><span>Warmth</span><input type="range" id="lamp-warm" min="0" max="100" step="1" class="warm-range" /></label>
+      <label class="slider"><span>Room</span><input type="range" id="lamp-dim" min="35" max="95" step="1" /></label>
+      <p class="hint">Move your mouse to aim the lamp. Use <span class="kbd">↑</span> <span class="kbd">↓</span> to move it line by line.</p>
+    </div>
+
+    <!-- focus panel -->
+    <div class="popover glass" id="focus-pop" hidden>
+      <div class="pop-head"><strong>Focus</strong></div>
+      <button class="row-btn" id="btn-zen"><i class="ti ti-maximize"></i><span>Zen mode<small>Full screen, the interface hides itself</small></span><span class="kbd">Z</span></button>
+      <div class="pop-sec">
+        <div class="sec-title">Ambience</div>
+        <div id="sounds"></div>
+      </div>
+      <div class="pop-sec">
+        <div class="sec-title">Focus timer</div>
+        <div class="pomo">
+          <div class="pomo-time" id="pomo-time">25:00</div>
+          <div class="pomo-mode muted" id="pomo-mode">Focus session</div>
+          <div class="pomo-btns">
+            <button class="btn primary" id="pomo-start"><i class="ti ti-player-play"></i> Start</button>
+            <button class="btn" id="pomo-reset" aria-label="Reset timer"><i class="ti ti-refresh"></i></button>
+          </div>
+          <div class="seg small" id="pomo-len">
+            <button data-min="15">15</button><button data-min="25" class="active">25</button><button data-min="50">50</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- selection menu -->
+    <div class="selmenu glass" id="selmenu" hidden>
+      <div class="swatches" id="sel-swatches"></div>
+      <span class="tb-sep"></span>
+      <button class="icon-btn sm" id="sel-note" data-tip="Add note" aria-label="Add note"><i class="ti ti-message-plus"></i></button>
+      <button class="icon-btn sm" id="sel-copy" data-tip="Copy" aria-label="Copy"><i class="ti ti-copy"></i></button>
+      <button class="icon-btn sm danger" id="sel-delete" data-tip="Remove highlight" aria-label="Remove highlight" hidden><i class="ti ti-trash"></i></button>
+    </div>
+
+    <!-- drawing selection menu -->
+    <div class="selmenu glass" id="inkmenu" hidden>
+      <div class="swatches" id="ink-swatches"></div>
+      <span class="tb-sep"></span>
+      <button class="icon-btn sm" id="ink-rot" data-tip="Rotate 90° (R)" aria-label="Rotate 90 degrees"><i class="ti ti-rotate-clockwise-2"></i></button>
+      <button class="icon-btn sm" id="ink-dup" data-tip="Duplicate (Ctrl D)" aria-label="Duplicate"><i class="ti ti-copy"></i></button>
+      <button class="icon-btn sm danger" id="ink-del" data-tip="Delete (Del)" aria-label="Delete drawing"><i class="ti ti-trash"></i></button>
+    </div>
+
+    <!-- note card -->
+    <div class="notecard glass" id="notecard" hidden>
+      <blockquote id="nc-quote"></blockquote>
+      <textarea id="nc-text" rows="4" placeholder="Write a thought…"></textarea>
+      <div class="nc-foot">
+        <span class="muted" id="nc-meta"></span>
+        <button class="btn primary sm" id="nc-done">Done</button>
+      </div>
+    </div>
+
+    <div class="eraser-cursor" id="eraser-cursor" hidden></div>
+  </section>
+
+  <!-- book feel settings (used from the library and the reader) -->
+  <div class="popover glass" id="book-pop" hidden></div>
+
+  <!-- shortcuts dialog -->
+  <dialog id="help">
+    <div class="help-inner">
+      <div class="pop-head"><strong>Keyboard shortcuts</strong><button class="icon-btn sm" id="help-close" aria-label="Close"><i class="ti ti-x"></i></button></div>
+      <div class="help-grid">
+        <div><span class="kbd">V</span> Read and select</div>
+        <div><span class="kbd">P</span> Pen</div>
+        <div><span class="kbd">H</span> Marker</div>
+        <div><span class="kbd">S</span> Shapes</div>
+        <div><span class="kbd">T</span> Text</div>
+        <div><span class="kbd">E</span> Eraser</div>
+        <div><span class="kbd">L</span> Desk lamp</div>
+        <div><span class="kbd">Z</span> Zen mode</div>
+        <div><span class="kbd">B</span> Sidebar</div>
+        <div><span class="kbd">Ctrl</span> <span class="kbd">F</span> Search</div>
+        <div><span class="kbd">Ctrl</span> <span class="kbd">Z</span> Undo</div>
+        <div><span class="kbd">Ctrl</span> <span class="kbd">⇧</span> <span class="kbd">Z</span> Redo</div>
+        <div><span class="kbd">+</span> <span class="kbd">−</span> Zoom</div>
+        <div><span class="kbd">0</span> Fit width</div>
+        <div><span class="kbd">[</span> <span class="kbd">]</span> Previous and next page</div>
+        <div><span class="kbd">⇧</span> while marking: straight line</div>
+        <div><span class="kbd">K</span> Two-page book</div>
+        <div><span class="kbd">←</span> <span class="kbd">→</span> Turn pages in book mode</div>
+        <div><span class="kbd">D</span> Fold the page corner</div>
+        <div><span class="kbd">M</span> Ribbon bookmark</div>
+      </div>
+      <p class="hint">Tip: hold the pen still at the end of a stroke to turn it into a clean line, circle or box.</p>
+    </div>
+  </dialog>
+
+  <div id="drop-overlay" aria-hidden="true"><div><i class="ti ti-file-upload"></i><span>Drop to open</span></div></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
