@@ -10,7 +10,17 @@ Browsers block ES modules on `file://`, so serve the folder:
 python3 serve.py
 ```
 
-Then open http://localhost:5173 and drop in a PDF. `sample.pdf` is a 15-page test document that includes an outline.
+Then open http://localhost:5173 and drop in a PDF.
+
+## Publishing an update
+
+Run this before every push:
+
+```bash
+python3 stamp.py
+```
+
+It stamps every script and stylesheet in `index.html` with a fingerprint of its contents, so visitors always get the newest files instead of a stale cached copy. `sample.pdf` is a 15-page test document that includes an outline.
 
 ## Features
 
@@ -45,6 +55,7 @@ Everything is stored in IndexedDB in your browser. Nothing is uploaded.
 | `js/pdf-view.js` | PDF.js rendering, zoom, navigation |
 | `js/ink.js` | Pen, marker, shapes, text, eraser |
 | `js/select.js` | Selecting and editing finished drawings |
+| `js/shapes.js` | Hold-to-snap shape recognition |
 | `js/features.js` | Book feel on/off settings |
 | `js/book.js` | Two-page book mode, page turns, edges, sound |
 | `js/marks.js` | Dog-ears, ribbon, index tabs |

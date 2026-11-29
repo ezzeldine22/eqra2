@@ -2,6 +2,7 @@
 import { getStroke, getStrokePoints } from 'https://cdn.jsdelivr.net/npm/perfect-freehand@1.2.2/+esm';
 import { S, on, emit, uid, pageItems, addItems, removeItems, updateItem, commit, scheduleSave } from './state.js';
 import { toast } from './ui.js';
+import { recognizeShape } from './shapes.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 export const PEN_SIZES = [1.4, 2.4, 4.2];
@@ -188,35 +189,6 @@ function densify(pts, step = 3) {
 }
 
 // ---------- quick-shape recognition ----------
-function recognize(pts) {
-  if (pts.length < 6) return null;
-  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
-  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-  const diag = Math.hypot(maxX - minX, maxY - minY);
-  if (diag < 18) return null;
-  const [sx, sy] = pts[0];
-  const [ex, ey] = pts[pts.length - 1];
-  const closed = Math.hypot(ex - sx, ey - sy) < diag * 0.22;
-  if (!closed) {
-    // how straight is it? max deviation from the chord
-    const L = Math.hypot(ex - sx, ey - sy) || 1;
-    let dev = 0;
-    for (const [x, y] of pts) dev = Math.max(dev, Math.abs((ey - sy) * x - (ex - sx) * y + ex * sy - ey * sx) / L);
-    if (dev / L < 0.12) return { k: 'line', x1: sx, y1: sy, x2: ex, y2: ey };
-    return null;
-  }
-  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2, rx = (maxX - minX) / 2 || 1, ry = (maxY - minY) / 2 || 1;
-  let eErr = 0, rErr = 0;
-  for (const [x, y] of pts) {
-    const rr = Math.hypot((x - cx) / rx, (y - cy) / ry);
-    eErr += Math.abs(rr - 1) * Math.min(rx, ry);
-    rErr += Math.min(Math.abs(x - minX), Math.abs(x - maxX), Math.abs(y - minY), Math.abs(y - maxY));
-  }
-  eErr /= pts.length; rErr /= pts.length;
-  const k = rErr < eErr ? 'rect' : 'ellipse';
-  if (Math.min(eErr, rErr) > diag * 0.09) return null;
-  return { k, x1: minX, y1: minY, x2: maxX, y2: maxY };
-}
 
 // ---------- page rendering ----------
 export function renderPage(n) {
@@ -385,7 +357,7 @@ function onDown(e) {
     pts: [[r2(pt.x), r2(pt.y), pressure]],
     straight: t === 'hl' && e.shiftKey,
   };
-  active = { kind: 'stroke', p, id: e.pointerId, item, lastMove: performance.now() };
+  active = { kind: 'stroke', p, id: e.pointerId, item, holdAt: [pt.x, pt.y] };
   active.el = appendLive(p, item);
   armHold();
 }
@@ -422,7 +394,7 @@ function armHold() {
   if (!active || active.kind !== 'stroke' || active.snapped) return;
   active.holdT = setTimeout(() => {
     if (!active || active.kind !== 'stroke') return;
-    const shape = recognize(active.item.pts);
+    const shape = recognizeShape(active.item.pts);
     if (!shape) return;
     active.snapped = true;
     if (active.item.t === 'hl') {
@@ -481,7 +453,15 @@ function onMove(e) {
     if (Math.hypot(q.x - prev[0], q.y - prev[1]) < 0.35 / S.viewer.scale) continue;
     active.item.pts.push([r2(q.x), r2(q.y), ev.pointerType === 'pen' ? (ev.pressure || 0.5) : 0.5]);
   }
-  if (!active.snapped) armHold();
+  // restart the hold timer only on real movement: a hand or pen held "still" still
+  // jitters by a pixel or two, which used to keep the snap from ever firing
+  if (!active.snapped) {
+    const last = active.item.pts[active.item.pts.length - 1];
+    if (Math.hypot(last[0] - active.holdAt[0], last[1] - active.holdAt[1]) > 3.5 / S.viewer.scale) {
+      active.holdAt = [last[0], last[1]];
+      armHold();
+    }
+  }
   drawLive();
 }
 
