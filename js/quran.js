@@ -15,7 +15,8 @@ audio.preload = 'none';
 let reciters = [];          // [{ id, name, server, surahs:Set }]
 let suwar = [];             // [{ id, name }]
 let loaded = null;
-const cfg = prefs.get('quran', { reciter: 123, surah: 1, vol: 70, auto: true });
+const cfg = { reciter: 123, surah: 1, vol: 70, auto: true, mini: true, ...prefs.get('quran', {}) };
+let dismissed = false;   // the small player was closed until the next play
 
 // ---------- data ----------
 async function cachedJSON(url, key) {
@@ -139,13 +140,31 @@ function renderState() {
   $('#quran-sec').classList.toggle('playing', playing);
   const r = current();
   $('#q-now').textContent = r ? `${t('Surah {name}', { name: surahName(cfg.surah) })} · ${r.name}` : '';
+  renderMini(playing, r);
   updateMediaSession();
+}
+
+// ---------- the small player shown while reading ----------
+function renderMini(playing, r) {
+  const mini = $('#q-mini');
+  const started = !!audio.src && (playing || audio.currentTime > 0);
+  mini.hidden = !(cfg.mini && started && !dismissed);
+  if (mini.hidden) return;
+  const btn = $('#qm-play');
+  btn.innerHTML = `<i class="ti ${playing ? 'ti-player-pause' : 'ti-player-play'}"></i>`;
+  btn.setAttribute('aria-label', t(playing ? 'Pause' : 'Play'));
+  mini.classList.toggle('playing', playing);
+  $('#qm-title').textContent = t('Surah {name}', { name: surahName(cfg.surah) });
+  $('#qm-sub').textContent = r?.name || '';
 }
 function renderTime() {
   const d = audio.duration, c = audio.currentTime;
   const seek = $('#q-seek');
   if (!seek.matches(':active')) seek.value = d ? Math.round((c / d) * 1000) : 0;
   $('#q-time').textContent = `${fmt(c)} / ${fmt(d)}`;
+  const ms = $('#qm-seek');
+  if (!ms.matches(':active')) ms.value = seek.value;
+  ms.style.setProperty('--p', (seek.value / 10) + '%');
 }
 
 function updateMediaSession() {
@@ -168,6 +187,7 @@ export function initQuran() {
 
   $('#q-vol').value = cfg.vol;
   $('#q-auto').checked = cfg.auto;
+  $('#q-mini-opt').checked = cfg.mini;
   $('#q-play').addEventListener('click', () => (audio.paused ? play() : audio.pause()));
   $('#q-prev').addEventListener('click', () => step(-1));
   $('#q-next').addEventListener('click', () => step(1));
@@ -188,11 +208,24 @@ export function initQuran() {
   });
   $('#q-vol').addEventListener('input', e => { cfg.vol = +e.target.value; audio.volume = cfg.vol / 100; save(); });
   $('#q-auto').addEventListener('change', e => { cfg.auto = e.target.checked; save(); });
+  $('#q-mini-opt').addEventListener('change', e => { cfg.mini = e.target.checked; dismissed = false; save(); renderState(); });
+
+  // small player controls
+  $('#qm-play').addEventListener('click', () => (audio.paused ? play() : audio.pause()));
+  $('#qm-prev').addEventListener('click', () => step(-1));
+  $('#qm-next').addEventListener('click', () => step(1));
+  $('#qm-close').addEventListener('click', () => { audio.pause(); dismissed = true; renderState(); });
+  $('#qm-seek').addEventListener('input', e => {
+    if (audio.duration) audio.currentTime = (e.target.value / 1000) * audio.duration;
+  });
+  const openPanel = () => { if (document.body.dataset.view === 'reader') $('#btn-focus').click(); };
+  $('#qm-open').addEventListener('click', openPanel);
+  $('#qm-open').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPanel(); } });
   $('#q-seek').addEventListener('input', e => {
     if (audio.duration) audio.currentTime = (e.target.value / 1000) * audio.duration;
   });
 
-  audio.addEventListener('play', () => { emit('quran-play'); renderState(); });
+  audio.addEventListener('play', () => { dismissed = false; emit('quran-play'); renderState(); });
   audio.addEventListener('pause', () => { emit('quran-stop'); renderState(); });
   audio.addEventListener('timeupdate', renderTime);
   audio.addEventListener('loadedmetadata', renderTime);

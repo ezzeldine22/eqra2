@@ -213,6 +213,10 @@ const AR = {
   'Surah {name}': 'سورة {name}',
   'Couldn’t play this recitation. Check your connection.': 'تعذّر تشغيل التلاوة. تحقق من اتصالك.',
   'Continue to the next surah': 'الانتقال تلقائيًا إلى السورة التالية',
+  'Show the player while reading': 'إظهار المشغّل أثناء القراءة',
+  'Quran player': 'مشغّل القرآن',
+  'Open Quran settings': 'فتح إعدادات التلاوة',
+  'Stop and hide': 'إيقاف وإخفاء',
 
   // ---- selection + notes ----
   'Add note': 'إضافة ملاحظة',

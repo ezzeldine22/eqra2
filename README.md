@@ -27,7 +27,7 @@ Then open http://localhost:5173 and drop in a PDF. `sample.pdf` is a 15-page tes
   - **Index tabs**: colored tabs on the page edge that jump to sections.
   - **Bookshelf**: the library as book spines on a wooden shelf.
 - **Arabic** (ع button): a full Arabic interface with right-to-left layout, in the iPhone's Arabic font (SF Arabic) on Apple devices and IBM Plex Sans Arabic elsewhere. Arabic PDFs are detected automatically: search ignores diacritics and letter variants, and in book mode they open and turn right to left.
-- **Quran recitation** (Focus panel): full surahs by famous reciters such as Mishary Alafasy, Abdul Basit, Al-Sudais, Al-Husary and Al-Minshawi, from the free [mp3quran.net](https://mp3quran.net) API. It always plays alone: starting it pauses the ambience, and starting ambience pauses it.
+- **Quran recitation** (Focus panel): full surahs by famous reciters such as Mishary Alafasy, Abdul Basit, Al-Sudais, Al-Husary and Al-Minshawi, from the free [mp3quran.net](https://mp3quran.net) API. It always plays alone: starting it pauses the ambience, and starting ambience pauses it. A small player can stay on screen while you read (switch it off in the Quran section).
 - **Themes**: light, sepia and dark. In dark mode the pages are inverted too.
 
 Everything is stored in IndexedDB in your browser. Nothing is uploaded.

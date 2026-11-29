@@ -218,6 +218,7 @@
           <input type="range" id="q-seek" class="q-seek" min="0" max="1000" step="1" value="0" aria-label="Surah">
           <div class="q-meta"><span id="q-now" dir="auto"></span><span id="q-time">0:00 / 0:00</span></div>
           <label class="q-auto"><input type="checkbox" id="q-auto" class="switch"> <span>Continue to the next surah</span></label>
+          <label class="q-auto"><input type="checkbox" id="q-mini-opt" class="switch"> <span>Show the player while reading</span></label>
           <p class="hint" id="q-status">Plays on its own. Other sounds pause while it plays.</p>
         </div>
       </div>
@@ -267,6 +268,19 @@
 
     <div class="eraser-cursor" id="eraser-cursor" hidden></div>
   </section>
+
+  <!-- small Quran player that stays on screen while reading -->
+  <div id="q-mini" class="glass" hidden aria-label="Quran player">
+    <button class="qm-play" id="qm-play" aria-label="Play"><i class="ti ti-player-play"></i></button>
+    <div class="qm-info" id="qm-open" role="button" tabindex="0" title="Open Quran settings">
+      <span class="qm-title" id="qm-title" dir="auto"></span>
+      <span class="qm-sub" id="qm-sub" dir="auto"></span>
+    </div>
+    <button class="icon-btn xs q-skip" id="qm-prev" aria-label="Previous surah"><i class="ti ti-player-skip-back"></i></button>
+    <button class="icon-btn xs q-skip" id="qm-next" aria-label="Next surah"><i class="ti ti-player-skip-forward"></i></button>
+    <button class="icon-btn xs" id="qm-close" aria-label="Stop and hide"><i class="ti ti-x"></i></button>
+    <input type="range" class="qm-seek" id="qm-seek" min="0" max="1000" step="1" value="0" aria-label="Surah">
+  </div>
 
   <!-- book feel settings (used from the library and the reader) -->
   <div class="popover glass" id="book-pop" hidden></div>
