@@ -6,6 +6,7 @@ import { prefs } from './store.js';
 const AR = {
   // ---- library ----
   'Library': 'المكتبة',
+  'read in a better light': 'اقرأ في ضوءٍ أجمل',
   'Book feel': 'إحساس الكتاب',
   'Book feel settings': 'إعدادات إحساس الكتاب',
   'Theme': 'المظهر',
@@ -162,6 +163,12 @@ const AR = {
   'Page cleared. Press Ctrl Z to undo.': 'مُسحت الصفحة. اضغط Ctrl Z للتراجع.',
   'Snapped to a clean shape. Keep moving to adjust.': 'تحوّل إلى شكل منتظم. واصل التحريك للضبط.',
   'Two-page book': 'كتاب بصفحتين',
+  'Fountain pen': 'قلم حبر',
+  'Ballpoint': 'قلم جاف',
+  'Felt-tip': 'قلم لبّاد',
+  'Brush': 'فرشاة',
+  'Pencil': 'قلم رصاص',
+  'Calligraphy': 'قلم خط',
   'Scrolling pages': 'صفحات متتابعة',
 
   // ---- lamp ----
@@ -292,6 +299,9 @@ const AR_HTML = {
   lampHint: 'حرّك الفأرة لتوجيه المصباح. استخدم <span class="kbd">↑</span> <span class="kbd">↓</span> لتحريكه سطرًا بسطر.',
 };
 
+export const BRAND_AR = 'ٱقۡرَأۡ';
+export const brandName = () => (lang === 'ar' ? BRAND_AR : 'eqra2');
+
 const detect = () => ((navigator.language || '').toLowerCase().startsWith('ar') ? 'ar' : 'en');
 let lang = prefs.get('lang', null) || detect();
 
@@ -321,6 +331,13 @@ export function applyStaticLang() {
   const snd = document.getElementById('sounds');
   if (snd) snd.dataset.note = t('Ambience is paused while the Quran plays');
   if (lang !== 'ar') return;
+  // Arabic brand: إِ in the mark and ٱقۡرَأۡ as the name
+  document.querySelectorAll('.brand-mark').forEach(m => { m.textContent = 'إِ'; });
+  document.querySelectorAll('.brand-name').forEach(n => { n.textContent = BRAND_AR; });
+  const icon = document.querySelector('link[rel="icon"]');
+  if (icon) icon.href = 'data:image/svg+xml,' + encodeURIComponent(
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='#161b26'/>" +
+    "<text x='32' y='44' text-anchor='middle' font-family='Amiri,Geeza Pro,Noto Naskh Arabic,serif' font-size='38' fill='#f2c36b'>إِ</text></svg>");
   document.querySelectorAll('[data-i18n-html]').forEach(el => {
     const v = AR_HTML[el.dataset.i18nHtml];
     if (v) el.innerHTML = v;
@@ -341,7 +358,7 @@ export function applyStaticLang() {
       if (v && AR[v] !== undefined) el.setAttribute(a, AR[v]);
     }
   });
-  document.title = 'eqra2 — اقرأ في ضوءٍ أجمل';
+  document.title = `${BRAND_AR} — اقرأ في ضوءٍ أجمل`;
 }
 
 export function setLang(l) {

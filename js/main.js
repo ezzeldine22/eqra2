@@ -2,7 +2,7 @@ import { Viewer } from './pdf-view.js';
 import { store, hashBuffer, prefs } from './store.js';
 import { S, on, emit, undo, redo, resetHistory, flushSave, saveToolPrefs, INK_COLORS, MARKER_COLORS } from './state.js';
 import { $, toast, togglePopover, closePopovers, cycleTheme, initTheme, timeAgo, escapeHtml } from './ui.js';
-import { initInk, renderAll as renderAllInk, applyPageCursors, clearPage, PEN_SIZES, MARKER_SIZES, SHAPE_SIZES } from './ink.js';
+import { initInk, renderAll as renderAllInk, applyPageCursors, clearPage, PEN_SIZES, MARKER_SIZES, SHAPE_SIZES, PEN_STYLES, penPreview } from './ink.js';
 import { initHighlights, renderAllHighlights, hideMenu } from './highlights.js';
 import { initLamp, setLamp, isLampOn, nudgeLamp, lampHint } from './lamp.js';
 import { initSidebar, setSidebar, showTab, buildOutline, resetSidebar } from './sidebar.js';
@@ -14,7 +14,7 @@ import { F, initFeatures, toggleFeature } from './features.js';
 import { initBook, enterBook, exitBook, detectArabic, refreshBook } from './book.js';
 import { initMarks, renderMarks, toggleDogear, ribbonHere } from './marks.js';
 import { shelfHTML } from './shelf.js';
-import { t, tn, applyStaticLang, toggleLang, isAr } from './i18n.js';
+import { t, tn, applyStaticLang, toggleLang, isAr, brandName } from './i18n.js';
 import { initQuran } from './quran.js';
 
 const viewport = $('#viewport');
@@ -134,7 +134,7 @@ async function openDoc(id) {
   S.annots.ink ||= {}; S.annots.highlights ||= []; S.annots.dogears ||= []; S.annots.tabs ||= [];
   if (S.annots.ribbon === undefined) S.annots.ribbon = null;
   resetHistory();
-  document.title = doc.name.replace(/\.pdf$/i, '') + ' · eqra2';
+  document.title = doc.name.replace(/\.pdf$/i, '') + ' · ' + brandName();
   $('#doc-title').textContent = doc.name.replace(/\.pdf$/i, '');
   $('#page-total').textContent = '/ ' + pdf.numPages;
 
@@ -194,7 +194,7 @@ async function route() {
   } else {
     await closeDoc();
     document.body.dataset.view = 'library';
-    document.title = 'eqra2 — read in a better light';
+    document.title = isAr() ? `${brandName()} — ${t('read in a better light')}` : 'eqra2 — read in a better light';
     setLamp(false);
     renderShelf();
   }
@@ -247,46 +247,53 @@ function updateToolDots() {
 const SHAPES = [['rect', 'ti-square', 'Box'], ['ellipse', 'ti-circle', 'Circle'], ['line', 'ti-line', 'Line'], ['arrow', 'ti-arrow-up-right', 'Arrow']];
 function renderTray() {
   const tray = $('#tray');
-  const t = S.tool;
-  if (t === 'read') { tray.hidden = true; return; }
-  const o = S.opts[t];
+  const tool = S.tool;            // (named "tool" so it doesn't hide the translator t)
+  if (tool === 'read') { tray.hidden = true; return; }
+  const o = S.opts[tool];
   let html = '';
-  if (t === 'eraser') {
+  if (tool === 'eraser') {
     html = `<span class="tray-label">${t('Drag across ink to erase')}</span><span class="tb-sep"></span><button class="opt-btn" data-act="clear" style="font-size:13px;font-weight:500;padding:0 10px;gap:4px;display:inline-flex;align-items:center"><i class="ti ti-trash" style="font-size:16px"></i>${t('Clear page')}</button>`;
   } else {
-    const colors = t === 'hl' ? MARKER_COLORS : INK_COLORS;
+    if (tool === 'pen') {
+      // pen styles, each shown as a small sample of its own stroke
+      const style = o.style || 'fountain';
+      html += `<div class="pen-picker">${PEN_STYLES.map(p => `<button class="pen-btn${p.id === style ? ' active' : ''}" data-pen="${p.id}" aria-label="${t(p.label)}" data-tip="${t(p.label)}">${penPreview(p.id, 'currentColor')}</button>`).join('')}</div><span class="tb-sep"></span>`;
+    }
+    const colors = tool === 'hl' ? MARKER_COLORS : INK_COLORS;
     html += colors.map(c => `<button class="swatch${c.c === o.color ? ' active' : ''}" data-color="${c.c}" style="background:${c.c}" aria-label="${t(c.name)}" data-tip="${t(c.name)}"></button>`).join('');
     html += '<span class="tb-sep"></span>';
-    const sizes = t === 'hl' ? MARKER_SIZES : t === 'shape' ? SHAPE_SIZES : t === 'pen' ? PEN_SIZES : [1, 2, 3];
+    const sizes = tool === 'hl' ? MARKER_SIZES : tool === 'shape' ? SHAPE_SIZES : tool === 'pen' ? PEN_SIZES : [1, 2, 3];
     html += sizes.map((s, i) => {
-      const dot = t === 'text' ? [10, 14, 19][i] : t === 'hl' ? [8, 12, 17][i] : [4, 7, 11][i];
-      return `<button class="size-btn${i === o.size ? ' active' : ''}" data-size="${i}" aria-label="${t('Size {n}', { n: i + 1 })}" data-tip="${t(['Fine', 'Medium', 'Bold'][i])}">${t === 'text' ? `<span style="font-size:${dot}px;font-weight:600">A</span>` : `<i style="width:${dot}px;height:${dot}px"></i>`}</button>`;
+      const dot = tool === 'text' ? [10, 14, 19][i] : tool === 'hl' ? [8, 12, 17][i] : [4, 7, 11][i];
+      return `<button class="size-btn${i === o.size ? ' active' : ''}" data-size="${i}" aria-label="${t('Size {n}', { n: i + 1 })}" data-tip="${t(['Fine', 'Medium', 'Bold'][i])}">${tool === 'text' ? `<span style="font-size:${dot}px;font-weight:600">A</span>` : `<i style="width:${dot}px;height:${dot}px"></i>`}</button>`;
     }).join('');
-    if (t === 'shape') {
+    if (tool === 'shape') {
       html += '<span class="tb-sep"></span>' + SHAPES.map(([k, ic, name]) => `<button class="opt-btn${o.kind === k ? ' active' : ''}" data-kind="${k}" aria-label="${t(name)}" data-tip="${t(name)}"><i class="ti ${ic}"></i></button>`).join('');
     }
-    if (t === 'text') {
+    if (tool === 'text') {
       html += `<span class="tb-sep"></span>
         <button class="opt-btn font-hand${o.font === 'hand' ? ' active' : ''}" data-font="hand" data-tip="${t('Handwriting')}">${isAr() ? 'أب' : 'Aa'}</button>
         <button class="opt-btn font-serif${o.font === 'serif' ? ' active' : ''}" data-font="serif" data-tip="${t('Serif')}">${isAr() ? 'أب' : 'Aa'}</button>`;
     }
-    if (t === 'pen') html += `<span class="tb-sep"></span><span class="tray-label">${t('Hold still at the end to snap a shape')}</span>`;
-    if (t === 'hl') html += `<span class="tb-sep"></span><span class="tray-label">${t('Hold ⇧ for straight lines')}</span>`;
-    if (t === 'text') html += `<span class="tb-sep"></span><span class="tray-label">${t('Click the page to write')}</span>`;
+    if (tool === 'pen') html += `<span class="tb-sep hint-sep"></span><span class="tray-label">${t('Hold still at the end to snap a shape')}</span>`;
+    if (tool === 'hl') html += `<span class="tb-sep hint-sep"></span><span class="tray-label">${t('Hold ⇧ for straight lines')}</span>`;
+    if (tool === 'text') html += `<span class="tb-sep hint-sep"></span><span class="tray-label">${t('Click the page to write')}</span>`;
   }
   tray.innerHTML = html;
   tray.hidden = false;
+  // the pen previews follow the chosen ink color
+  tray.querySelectorAll('.pen-btn').forEach(b => { b.style.color = o.color; });
 }
 $('#tray').addEventListener('click', e => {
-  const t = S.tool;
-  const o = S.opts[t];
+  const o = S.opts[S.tool];
   const b = e.target.closest('button');
-  if (!b) return;
+  if (!b || !o && !b.dataset.act) return;   // no drawing tool active
   if (b.dataset.act === 'clear') { clearPage(S.viewer.current); return; }
   if (b.dataset.color) o.color = b.dataset.color;
   if (b.dataset.size) o.size = +b.dataset.size;
   if (b.dataset.kind) o.kind = b.dataset.kind;
   if (b.dataset.font) o.font = b.dataset.font;
+  if (b.dataset.pen) { o.style = b.dataset.pen; toast(t(PEN_STYLES.find(p => p.id === o.style).label), 1200); }
   saveToolPrefs();
   renderTray();
   updateToolDots();

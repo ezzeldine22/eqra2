@@ -1,5 +1,5 @@
 // Ink: pressure-aware pen, marker, shapes (with hold-to-snap), text notes, eraser.
-import { getStroke } from 'https://cdn.jsdelivr.net/npm/perfect-freehand@1.2.2/+esm';
+import { getStroke, getStrokePoints } from 'https://cdn.jsdelivr.net/npm/perfect-freehand@1.2.2/+esm';
 import { S, on, emit, uid, pageItems, addItems, removeItems, updateItem, commit, scheduleSave } from './state.js';
 import { toast } from './ui.js';
 
@@ -21,14 +21,55 @@ let pathCache = new WeakMap();   // keyed by the item's pts array, so edits inva
 const r2 = n => Math.round(n * 100) / 100;
 
 // ---------- geometry ----------
+// ---------- pen styles: each one has its own feel ----------
+export const PEN_STYLES = [
+  { id: 'fountain', label: 'Fountain pen' },   // pressure-sensitive, tapered ending
+  { id: 'ballpoint', label: 'Ballpoint' },     // steady, even line
+  { id: 'felt', label: 'Felt-tip' },           // bold and round, no pressure
+  { id: 'brush', label: 'Brush' },             // very expressive, long tapers
+  { id: 'pencil', label: 'Pencil' },           // fine, with paper grain
+  { id: 'calligraphy', label: 'Calligraphy' }, // flat nib held at an angle
+];
+
 function strokeOptions(item, last = true) {
   if (item.t === 'hl') {
     return { size: item.w, thinning: 0, smoothing: 0.6, streamline: 0.55, simulatePressure: false, last,
       start: { cap: true }, end: { cap: true } };
   }
-  return { size: item.w * 2.1, thinning: 0.62, smoothing: 0.55, streamline: 0.42,
-    simulatePressure: !!item.sim, last,
-    start: { cap: true, taper: 0 }, end: { cap: true, taper: item.w * 3 } };
+  const w = item.w, sim = !!item.sim;
+  switch (item.pen) {
+    case 'ballpoint':
+      return { size: w * 1.45, thinning: 0.12, smoothing: 0.6, streamline: 0.5, simulatePressure: false, last,
+        start: { cap: true }, end: { cap: true } };
+    case 'felt':
+      return { size: w * 2.7, thinning: 0, smoothing: 0.55, streamline: 0.5, simulatePressure: false, last,
+        start: { cap: true }, end: { cap: true } };
+    case 'brush':
+      return { size: w * 3.6, thinning: 0.82, smoothing: 0.7, streamline: 0.45, simulatePressure: sim, last,
+        easing: t => Math.sin((t * Math.PI) / 2),
+        start: { cap: true, taper: w * 7 }, end: { cap: true, taper: w * 12 } };
+    case 'pencil':
+      return { size: w * 1.25, thinning: 0.35, smoothing: 0.45, streamline: 0.35, simulatePressure: sim, last,
+        start: { cap: true, taper: w * 1.5 }, end: { cap: true, taper: w * 2.5 } };
+    default: // fountain
+      return { size: w * 2.1, thinning: 0.62, smoothing: 0.55, streamline: 0.42, simulatePressure: sim, last,
+        start: { cap: true, taper: 0 }, end: { cap: true, taper: w * 3 } };
+  }
+}
+
+/** calligraphy: a flat nib at a fixed angle sweeps the stroke (thick and thin by direction) */
+function calligraphyPath(item, last = true) {
+  const pts = getStrokePoints(item.pts, { size: item.w, smoothing: 0.5, streamline: 0.45, last }).map(p => p.point);
+  if (pts.length < 2) return '';
+  const nib = item.w * 3.4, a = (-40 * Math.PI) / 180;
+  const nx = (Math.cos(a) * nib) / 2, ny = (Math.sin(a) * nib) / 2;
+  let d = '';
+  // one quad per segment: the shape a flat nib paints between two points
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
+    d += `M${r2(x0 + nx)} ${r2(y0 + ny)}L${r2(x1 + nx)} ${r2(y1 + ny)}L${r2(x1 - nx)} ${r2(y1 - ny)}L${r2(x0 - nx)} ${r2(y0 - ny)}Z`;
+  }
+  return d;
 }
 function outlineToPath(pts) {
   if (pts.length < 2) return '';
@@ -41,6 +82,7 @@ function outlineToPath(pts) {
   return d + 'Z';
 }
 function strokePath(item, last = true) {
+  if (item.t === 'pen' && item.pen === 'calligraphy') return calligraphyPath(item, last);
   const pts = item.straight ? [item.pts[0], item.pts[item.pts.length - 1]] : item.pts;
   return outlineToPath(getStroke(pts, strokeOptions(item, last)));
 }
@@ -94,7 +136,23 @@ export function itemSvg(item, useCache = true) {
   let d = useCache ? pathCache.get(item.pts) : null;
   if (!d) { d = strokePath(item); if (useCache) pathCache.set(item.pts, d); }
   if (item.t === 'hl') return `<path class="hls" d="${d}" fill="${item.c}" fill-opacity=".42" data-id="${item.id}"${rotAttr(item)}/>`;
-  return `<path class="pen" d="${d}" fill="${item.c}" data-id="${item.id}"${rotAttr(item)}/>`;
+  return `<path class="pen" d="${d}" fill="${item.c}"${penAttrs(item)} data-id="${item.id}"${rotAttr(item)}/>`;
+}
+function penAttrs(item) {
+  if (item.pen === 'pencil') return ' fill-opacity=".9" filter="url(#ink-pencil)"';
+  if (item.pen === 'calligraphy') return ` stroke="${item.c}" stroke-width=".45" stroke-linejoin="round"`;
+  if (item.pen === 'felt') return ' fill-opacity=".94"';
+  return '';
+}
+/** a small sample stroke for the pen picker */
+export function penPreview(style, color) {
+  const pts = [];
+  for (let i = 0; i <= 26; i++) {
+    const x = 4 + i * 1.3, y = 12 - Math.sin(i / 4.2) * 6 + (i / 26) * 2;
+    pts.push([x, y, 0.35 + Math.sin((i / 26) * Math.PI) * 0.45]);
+  }
+  const item = { t: 'pen', pen: style, c: color, w: style === 'brush' ? 1.1 : 1.4, sim: false, pts };
+  return `<svg viewBox="0 0 42 24" width="42" height="24" aria-hidden="true">${itemSvg(item, false)}</svg>`;
 }
 
 /** sample points along an item for hit testing */
@@ -323,6 +381,7 @@ function onDown(e) {
     id: uid(), t, c: o.color,
     w: t === 'hl' ? MARKER_SIZES[o.size] : PEN_SIZES[o.size],
     sim: e.pointerType !== 'pen',
+    ...(t === 'pen' ? { pen: o.style || 'fountain' } : {}),
     pts: [[r2(pt.x), r2(pt.y), pressure]],
     straight: t === 'hl' && e.shiftKey,
   };
@@ -349,7 +408,7 @@ function drawLive() {
     const d = strokePath(item, false);
     html = item.t === 'hl'
       ? `<path class="hls" d="${d}" fill="${item.c}" fill-opacity=".42"/>`
-      : `<path class="pen" d="${d}" fill="${item.c}"/>`;
+      : `<path class="pen" d="${d}" fill="${item.c}"${penAttrs(item)}/>`;
   }
   const tmp = document.createElementNS(SVG_NS, 'svg');
   tmp.innerHTML = html;
