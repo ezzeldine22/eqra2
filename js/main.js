@@ -16,6 +16,7 @@ import { initMarks, renderMarks, toggleDogear, ribbonHere } from './marks.js';
 import { shelfHTML } from './shelf.js';
 import { t, tn, applyStaticLang, toggleLang, isAr, brandName } from './i18n.js';
 import { initQuran } from './quran.js';
+import { initStorage, updateStorageChip, requestPersist, checkFile } from './storage.js';
 
 // Clickjacking guard: GitHub Pages can't send frame-blocking headers, so if another site
 // embeds eqra2 in a (possibly invisible) frame, show a link to open it instead of the app.
@@ -57,6 +58,7 @@ async function renderShelf() {
   const shelf = $('#shelf');
   shelf.hidden = !docs.length;
   $('#shelf-count').textContent = docs.length ? tn(docs.length, '{n} document', '{n} documents') : '';
+  updateStorageChip();
   const C = 2 * Math.PI * 9;
   if (F.shelf) {
     $('#shelf-grid').className = 'shelf-wrap';
@@ -108,6 +110,9 @@ $('#shelf-grid').addEventListener('keydown', e => {
 async function importFile(file) {
   if (!file) return;
   if (file.type && file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) { toast('That file isn’t a PDF'); return; }
+  // ask to keep the library safe right away, while this is still the user's own click or drop
+  requestPersist();
+  if (!(await checkFile(file))) return;
   try {
     const buf = await file.arrayBuffer();
     const id = await hashBuffer(buf);
@@ -120,7 +125,8 @@ async function importFile(file) {
     if (location.hash === '#/read/' + id) openDoc(id); else location.hash = '#/read/' + id;
   } catch (err) {
     console.error(err);
-    toast(t('Couldn’t open that file.') + ' ' + (err?.message || ''));
+    if (err?.name === 'QuotaExceededError') toast(t('Not enough storage for this PDF ({size}). Remove some books from your library to make room.', { size: (file.size / 1048576).toFixed(1) + ' MB' }), 6500);
+    else toast(t('Couldn’t open that file.') + ' ' + (err?.message || ''));
   }
 }
 
@@ -479,6 +485,7 @@ initSelect(pagesEl);
 initBook();
 initMarks();
 initQuran();
+initStorage();
 initLamp();
 initSidebar();
 initSearch();
