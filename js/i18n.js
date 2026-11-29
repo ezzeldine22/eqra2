@@ -12,6 +12,8 @@ const AR = {
   'Theme': 'المظهر',
   'Change theme': 'تغيير المظهر',
   'Language': 'اللغة',
+  'Install app': 'تثبيت التطبيق',
+  'eqra2 is installed. Find it with your other apps.': 'تم تثبيت التطبيق. ستجده مع تطبيقاتك الأخرى.',
   'Zoz on GitHub': 'عزالدين على GitHub',
   'Zoz on LinkedIn': 'عزالدين على LinkedIn',
   'Switch to English': 'التبديل إلى الإنجليزية',

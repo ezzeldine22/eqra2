@@ -494,3 +494,35 @@ initFocus();
 if (prefs.get('sidebar', false) && innerWidth > 980) document.body.classList.add('sb-open');
 requestAnimationFrame(() => setTool('read'));
 route();
+
+// ================= installable app =================
+// offline support for the installed app (needs https, or localhost while developing)
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) {
+  navigator.serviceWorker.register('sw.js').catch(err => console.warn('offline support unavailable', err));
+}
+// Install button: the browser offers installation, we show our own button for it
+let installPrompt = null;
+const installBtn = $('#lib-install');
+addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  installPrompt = e;
+  installBtn.hidden = false;
+});
+installBtn.addEventListener('click', async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  const { outcome } = await installPrompt.userChoice.catch(() => ({ outcome: 'dismissed' }));
+  if (outcome === 'accepted') installBtn.hidden = true;
+  installPrompt = null;
+});
+addEventListener('appinstalled', () => {
+  installBtn.hidden = true;
+  toast(t('eqra2 is installed. Find it with your other apps.'), 4500);
+});
+// opened from the file manager ("Open with eqra2"): read the PDF that was passed in
+if ('launchQueue' in window) {
+  window.launchQueue.setConsumer(async params => {
+    const handle = params.files?.[0];
+    if (handle) importFile(await handle.getFile());
+  });
+}

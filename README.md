@@ -135,6 +135,14 @@ eqra2 speaks **Arabic** as a first-class language, not as an afterthought.
 2. Drop in any PDF
 3. Press **L** for the desk lamp, **K** for book mode, and **?** to see every shortcut
 
+### Install it as an app
+
+eqra2 installs like a native app: its own icon, its own window, and it **works offline**.
+
+- **Linux, Windows, macOS, ChromeOS:** open the site in Chrome, Chromium, Edge or Brave and click **Install app** (or the install icon in the address bar). eqra2 appears in your app menu, and you can open PDFs straight from your file manager with **Open with → eqra2**.
+- **Android:** Chrome menu, then **Install app**.
+- **iPhone and iPad:** Safari's **Share** button, then **Add to Home Screen**. This also keeps your books safe from Safari's storage clean-up.
+
 <details>
 <summary><b>Keyboard shortcuts</b></summary>
 

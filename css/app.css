@@ -916,3 +916,16 @@ body.zen.zen-peek #q-mini { transform: none; opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Install app button (shown only when the browser offers installation) */
+.install-btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 99px;
+  border: 0; cursor: pointer; font-size: 13.5px; font-weight: 600;
+  background: var(--primary); color: var(--on-primary);
+  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .45);
+  transition: transform .2s var(--spring), filter .2s;
+  animation: popIn .35s var(--spring);
+}
+.install-btn:hover { transform: translateY(-1px); filter: brightness(1.1); }
+.install-btn i { font-size: 16px; color: var(--gold-2); }
+.lib-actions { align-items: center; }
