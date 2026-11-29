@@ -1,4 +1,5 @@
 // Sidebar: outline (bookmarks), page thumbnails, notes and search tabs.
+import { t } from './i18n.js';
 import { S, on } from './state.js';
 import { $, escapeHtml } from './ui.js';
 import { prefs } from './store.js';
@@ -36,12 +37,12 @@ export function initSidebar() {
 // ---------- outline ----------
 export async function buildOutline() {
   const panel = $('#outline-panel');
-  panel.innerHTML = '<div class="empty muted">Loading outline…</div>';
+  panel.innerHTML = `<div class="empty muted">${t('Loading outline…')}</div>`;
   const pdf = S.viewer.pdf;
   let outline = null;
   try { outline = await pdf.getOutline(); } catch {}
   if (!outline || !outline.length) {
-    panel.innerHTML = `<div class="empty"><i class="ti ti-list-tree"></i><strong>No outline in this PDF</strong>Use the Pages tab to jump around, or search for a chapter title.</div>`;
+    panel.innerHTML = `<div class="empty"><i class="ti ti-list-tree"></i><strong>${t('No outline in this PDF')}</strong>${t('Use the Pages tab to jump around, or search for a chapter title.')}</div>`;
     return;
   }
   const resolve = async item => {
@@ -62,7 +63,7 @@ export async function buildOutline() {
     for (const it of items) {
       const d = await resolve(it);
       const kids = it.items?.length ? `<div class="ol-children">${await build(it.items, lvl + 1)}</div>` : '';
-      parts.push(`<button class="ol-item lvl${Math.min(lvl, 2)}" ${d ? `data-page="${d.page}" data-y="${d.y ?? ''}"` : ''}><span class="t">${escapeHtml(it.title)}</span>${d ? `<span class="p">${d.page}</span>` : ''}</button>${kids}`);
+      parts.push(`<button class="ol-item lvl${Math.min(lvl, 2)}" ${d ? `data-page="${d.page}" data-y="${d.y ?? ''}"` : ''}><span class="t" dir="auto">${escapeHtml(it.title)}</span>${d ? `<span class="p">${d.page}</span>` : ''}</button>${kids}`);
     }
     return parts.join('');
   };

@@ -1,6 +1,7 @@
 // Select finished drawings (pen, marker, shapes) with the pointer tool:
 // click to select, drag to move, corner handles to resize, top handle to rotate,
 // plus recolor, rotate 90°, duplicate and delete. Everything is undoable.
+import { t } from './i18n.js';
 import { S, on, uid, pageItems, addItems, removeItems, updateItem, INK_COLORS, MARKER_COLORS } from './state.js';
 import { samplePoints, itemSvg, geomBBox, centerOf, rotatePoint, toLocal } from './ink.js';
 import { $, toast } from './ui.js';
@@ -67,7 +68,7 @@ function drawBox(it = current()) {
     box = document.createElement('div');
     box.className = 'sel-box';
     box.innerHTML = ['nw', 'ne', 'sw', 'se'].map(h => `<span class="h ${h}" data-h="${h}"></span>`).join('')
-      + '<span class="rot-stem"></span><span class="rot" title="Drag to rotate. Hold Shift to snap."></span>';
+      + `<span class="rot-stem"></span><span class="rot" title="${t('Drag to rotate. Hold Shift to snap.')}"></span>`;
     p.ov.appendChild(box);
   }
   placeBox(it);
@@ -97,7 +98,7 @@ function showMenu() {
   if (!it) return;
   const colors = it.t === 'hl' ? MARKER_COLORS : INK_COLORS;
   $('#ink-swatches').innerHTML = colors.map(c =>
-    `<button class="swatch${c.c === it.c ? ' active' : ''}" data-c="${c.c}" style="background:${c.c}" aria-label="${c.name}" data-tip="${c.name}"></button>`).join('');
+    `<button class="swatch${c.c === it.c ? ' active' : ''}" data-c="${c.c}" style="background:${c.c}" aria-label="${t(c.name)}" data-tip="${t(c.name)}"></button>`).join('');
   menu.hidden = false;
   positionMenu();
 }

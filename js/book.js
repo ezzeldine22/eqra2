@@ -18,6 +18,25 @@ const single = () => innerWidth < 760;
 const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 export const isBook = () => active;
+// Arabic books read right to left: the earlier page sits on the right and pages turn toward the right
+const rtl = () => !!(F.rtlBooks && S.doc?.isArabic);
+
+/** look at the first pages' text to tell whether the book is written in Arabic */
+export async function detectArabic(pdf) {
+  let ar = 0, latin = 0;
+  for (let i = 1; i <= Math.min(4, pdf.numPages); i++) {
+    try {
+      const tc = await (await pdf.getPage(i)).getTextContent();
+      for (const it of tc.items) {
+        const s = it.str || '';
+        ar += (s.match(/[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/g) || []).length;
+        latin += (s.match(/[A-Za-z]/g) || []).length;
+      }
+    } catch {}
+  }
+  return ar > 40 && ar > latin;
+}
+export function refreshBook() { if (active) { pagesEl.classList.toggle('rtl', rtl()); show(S.viewer.current || 1); } }
 
 function spreadOf(n) {
   n = clamp(n, 1, N());
@@ -33,13 +52,16 @@ function layout([l, r]) {
   const L = pg(l), R = pg(r);
   if (single()) {
     R?.el.classList.add('in-spread', 'spread-single');
-    pagesEl.classList.remove('only-right', 'only-left');
+    pagesEl.classList.remove('only-right', 'only-left', 'rtl');
   } else {
-    L?.el.classList.add('in-spread', 'spread-left');
-    R?.el.classList.add('in-spread', 'spread-right');
-    pagesEl.classList.toggle('only-right', !L);
-    pagesEl.classList.toggle('only-left', !R);
+    // visual sides: in a right-to-left book the earlier page is on the right
+    const [VL, VR] = rtl() ? [R, L] : [L, R];
+    VL?.el.classList.add('in-spread', 'spread-left');
+    VR?.el.classList.add('in-spread', 'spread-right');
+    pagesEl.classList.toggle('only-right', !VL);
+    pagesEl.classList.toggle('only-left', !VR);
   }
+  pagesEl.classList.toggle('rtl', rtl());
 }
 
 export function show(n) {
@@ -74,7 +96,8 @@ function updateEdges() {
   const last = spread[1] || spread[0];
   const frac = N() > 1 ? (last - 1) / (N() - 1) : 0;
   const total = clamp(Math.round(N() / 12) + 4, 4, 12);
-  const left = Math.round(frac * total), right = total - left;
+  const read = Math.round(frac * total), unread = total - read;
+  const [left, right] = rtl() ? [unread, read] : [read, unread];
   const dark = document.documentElement.dataset.theme === 'dark';
   const a = dark ? '#30333c' : '#efe9dc', b = dark ? '#24272e' : '#d8cfbb';
   const layers = (k, dir) => Array.from({ length: k }, (_, i) => `${dir * (i + 1) * 1.6}px ${(i + 1) * 0.55}px 0 0 ${i % 2 ? b : a}`).join(',') || 'none';
@@ -190,15 +213,17 @@ export async function turn(dir, gesture = null) {
   const sng = single();
   let frontN, backN, under, srcEl, origin, a0, a1;
   if (sng) {
-    if (dir > 0) { frontN = cur[1]; backN = null; under = [null, target[1]]; a0 = 0; a1 = -180; }
-    else { frontN = target[1]; backN = null; under = [null, cur[1]]; a0 = -180; a1 = 0; }
-    srcEl = pg(cur[1]).el; origin = 'left';
-  } else if (dir > 0) {
-    frontN = cur[1]; backN = target[0]; under = [cur[0], target[1]];
-    srcEl = pg(cur[1]).el; origin = 'left'; a0 = 0; a1 = -180;
+    // one page: it hinges on its left edge (right edge for Arabic books)
+    const side = rtl() ? 1 : -1;
+    if (dir > 0) { frontN = cur[1]; backN = null; under = [null, target[1]]; a0 = 0; a1 = 180 * side; }
+    else { frontN = target[1]; backN = null; under = [null, cur[1]]; a0 = 180 * side; a1 = 0; }
+    srcEl = pg(cur[1]).el; origin = rtl() ? 'right' : 'left';
   } else {
-    frontN = cur[0]; backN = target[1]; under = [target[0], cur[1]];
-    srcEl = pg(cur[0]).el; origin = 'right'; a0 = 0; a1 = 180;
+    if (dir > 0) { frontN = cur[1]; backN = target[0]; under = [cur[0], target[1]]; srcEl = pg(cur[1]).el; }
+    else { frontN = cur[0]; backN = target[1]; under = [target[0], cur[1]]; srcEl = pg(cur[0]).el; }
+    // a leaf on the right half hinges on its left edge and sweeps leftward, and vice versa
+    const fromRight = (dir > 0) !== rtl();
+    if (fromRight) { origin = 'left'; a0 = 0; a1 = -180; } else { origin = 'right'; a0 = 0; a1 = 180; }
   }
   const need = [frontN, backN].filter(Boolean).map(n => S.viewer.renderNow(pg(n)));
   await Promise.race([Promise.all(need), new Promise(r => setTimeout(r, 1500))]);
@@ -266,7 +291,7 @@ function dragTurn(e, dir) {
 // ---------- page-turn sound (synthesized) ----------
 let actx = null;
 function sound() {
-  if (!F.turnSound) return;
+  if (!F.turnSound || S.quranPlaying) return;
   try {
     actx ||= new (window.AudioContext || window.webkitAudioContext)();
     if (actx.state === 'suspended') actx.resume();
@@ -356,7 +381,7 @@ export function initBook() {
     e.stopPropagation();
     S.inkGesture = true;
     const dir = tz.classList.contains('tz-next') ? 1 : -1;
-    if (single() && dir < 0) turn(-1);
+    if (single() && dir < 0) turn(-1);   // the page comes back from the side, so no drag
     else dragTurn(e, dir);
   });
 
@@ -364,8 +389,9 @@ export function initBook() {
     if (!active || document.body.dataset.view !== 'reader') return;
     if (e.target.closest?.('input, textarea, [contenteditable="true"], [contenteditable="plaintext-only"]')) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    const next = ['ArrowRight', 'PageDown', ' ', ']'].includes(e.key);
-    const prev = ['ArrowLeft', 'PageUp', '['].includes(e.key);
+    const fwdArrow = rtl() ? 'ArrowLeft' : 'ArrowRight', backArrow = rtl() ? 'ArrowRight' : 'ArrowLeft';
+    const next = [fwdArrow, 'PageDown', ' ', ']'].includes(e.key);
+    const prev = [backArrow, 'PageUp', '['].includes(e.key);
     if (e.key === 'Home') { e.preventDefault(); show(1); return; }
     if (e.key === 'End') { e.preventDefault(); show(N()); return; }
     if (!next && !prev) return;
@@ -397,7 +423,7 @@ export function initBook() {
     if (!touch || !active) return;
     const t = e.changedTouches[0];
     const dx = t.clientX - touch.x, dy = t.clientY - touch.y;
-    if (Math.abs(dx) > 60 && Math.abs(dy) < 60 && performance.now() - touch.t < 600 && !getSelection().toString()) turn(dx < 0 ? 1 : -1);
+    if (Math.abs(dx) > 60 && Math.abs(dy) < 60 && performance.now() - touch.t < 600 && !getSelection().toString()) turn((dx < 0) !== rtl() ? 1 : -1);
     touch = null;
   }, { passive: true });
 

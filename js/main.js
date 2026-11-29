@@ -11,9 +11,11 @@ import { initProgress, flushMeta } from './progress.js';
 import { initFocus, toggleZen } from './focus.js';
 import { initSelect, deselect } from './select.js';
 import { F, initFeatures, toggleFeature } from './features.js';
-import { initBook, enterBook, exitBook } from './book.js';
+import { initBook, enterBook, exitBook, detectArabic, refreshBook } from './book.js';
 import { initMarks, renderMarks, toggleDogear, ribbonHere } from './marks.js';
 import { shelfHTML } from './shelf.js';
+import { t, tn, applyStaticLang, toggleLang, isAr } from './i18n.js';
+import { initQuran } from './quran.js';
 
 const viewport = $('#viewport');
 const pagesEl = $('#pages');
@@ -37,7 +39,7 @@ async function renderShelf() {
   docs.sort((a, b) => (b.lastOpened || 0) - (a.lastOpened || 0));
   const shelf = $('#shelf');
   shelf.hidden = !docs.length;
-  $('#shelf-count').textContent = docs.length ? `${docs.length} document${docs.length > 1 ? 's' : ''}` : '';
+  $('#shelf-count').textContent = docs.length ? tn(docs.length, '{n} document', '{n} documents') : '';
   const C = 2 * Math.PI * 9;
   if (F.shelf) {
     $('#shelf-grid').className = 'shelf-wrap';
@@ -50,12 +52,12 @@ async function renderShelf() {
     const pct = d.numPages > 1 ? Math.round((((d.page || 1) - 1) / (d.numPages - 1)) * 100) : 0;
     return `
     <div class="book" role="button" tabindex="0" data-id="${d.id}" style="animation-delay:${i * 40}ms">
-      <button class="book-remove" data-remove="${d.id}" aria-label="Remove from library" data-tip="Remove"><i class="ti ti-x"></i></button>
+      <button class="book-remove" data-remove="${d.id}" aria-label="${t('Remove from library')}" data-tip="${t('Remove')}"><i class="ti ti-x"></i></button>
       <div class="book-cover">${d.thumb ? `<img src="${d.thumb}" alt="">` : ''}</div>
       <div class="book-title">${escapeHtml(d.name.replace(/\.pdf$/i, ''))}</div>
       <div class="book-meta">
         <svg class="ring" viewBox="0 0 22 22"><circle class="bg" cx="11" cy="11" r="9"/><circle class="fg" cx="11" cy="11" r="9" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct / 100)}"/></svg>
-        <span>${pct}% · p. ${d.page || 1} of ${d.numPages}<br>${timeAgo(d.lastOpened || d.added || Date.now())}</span>
+        <span>${t('{pct}% · p. {page} of {total}', { pct, page: d.page || 1, total: d.numPages })}<br>${timeAgo(d.lastOpened || d.added || Date.now())}</span>
       </div>
     </div>`;
   }).join('');
@@ -68,7 +70,7 @@ $('#shelf-grid').addEventListener('click', async e => {
     e.stopPropagation();
     const id = rm.dataset.remove;
     const doc = await store.getDoc(id);
-    if (!confirm(`Remove "${doc?.name || 'this document'}" and its notes from this browser? This can't be undone.`)) return;
+    if (!confirm(t('Remove "{name}" and its notes from this browser? This can’t be undone.', { name: doc?.name || '' }))) return;
     await store.deleteDoc(id);
     renderShelf();
     toast('Removed from your library');
@@ -101,7 +103,7 @@ async function importFile(file) {
     if (location.hash === '#/read/' + id) openDoc(id); else location.hash = '#/read/' + id;
   } catch (err) {
     console.error(err);
-    toast('Couldn’t open that file. ' + (err?.message || ''));
+    toast(t('Couldn’t open that file.') + ' ' + (err?.message || ''));
   }
 }
 
@@ -110,7 +112,7 @@ async function openDoc(id) {
   const token = (opening = Symbol());
   await closeDoc();
   document.body.dataset.view = 'reader';
-  $('#doc-title').textContent = 'Opening…';
+  $('#doc-title').textContent = t('Opening…');
   const doc = await store.getDoc(id);
   const blob = await store.getBlob(id);
   if (!doc || !blob) { toast('That document is no longer in your library'); location.hash = ''; return; }
@@ -154,6 +156,7 @@ async function openDoc(id) {
   renderAllInk();
   renderAllHighlights();
   renderMarks();
+  detectArabic(pdf).then(ar => { if (S.doc === doc) { doc.isArabic = ar; refreshBook(); } });
   resetSidebar();
   resetSearch();
   buildOutline();
@@ -249,27 +252,27 @@ function renderTray() {
   const o = S.opts[t];
   let html = '';
   if (t === 'eraser') {
-    html = `<span class="tray-label">Drag across ink to erase</span><span class="tb-sep"></span><button class="opt-btn" data-act="clear" style="font-size:13px;font-weight:500;padding:0 10px"><i class="ti ti-trash" style="font-size:16px;margin-right:4px"></i>Clear page</button>`;
+    html = `<span class="tray-label">${t('Drag across ink to erase')}</span><span class="tb-sep"></span><button class="opt-btn" data-act="clear" style="font-size:13px;font-weight:500;padding:0 10px;gap:4px;display:inline-flex;align-items:center"><i class="ti ti-trash" style="font-size:16px"></i>${t('Clear page')}</button>`;
   } else {
     const colors = t === 'hl' ? MARKER_COLORS : INK_COLORS;
-    html += colors.map(c => `<button class="swatch${c.c === o.color ? ' active' : ''}" data-color="${c.c}" style="background:${c.c}" aria-label="${c.name}" data-tip="${c.name}"></button>`).join('');
+    html += colors.map(c => `<button class="swatch${c.c === o.color ? ' active' : ''}" data-color="${c.c}" style="background:${c.c}" aria-label="${t(c.name)}" data-tip="${t(c.name)}"></button>`).join('');
     html += '<span class="tb-sep"></span>';
     const sizes = t === 'hl' ? MARKER_SIZES : t === 'shape' ? SHAPE_SIZES : t === 'pen' ? PEN_SIZES : [1, 2, 3];
     html += sizes.map((s, i) => {
       const dot = t === 'text' ? [10, 14, 19][i] : t === 'hl' ? [8, 12, 17][i] : [4, 7, 11][i];
-      return `<button class="size-btn${i === o.size ? ' active' : ''}" data-size="${i}" aria-label="Size ${i + 1}" data-tip="${['Fine', 'Medium', 'Bold'][i]}">${t === 'text' ? `<span style="font-size:${dot}px;font-weight:600">A</span>` : `<i style="width:${dot}px;height:${dot}px"></i>`}</button>`;
+      return `<button class="size-btn${i === o.size ? ' active' : ''}" data-size="${i}" aria-label="${t('Size {n}', { n: i + 1 })}" data-tip="${t(['Fine', 'Medium', 'Bold'][i])}">${t === 'text' ? `<span style="font-size:${dot}px;font-weight:600">A</span>` : `<i style="width:${dot}px;height:${dot}px"></i>`}</button>`;
     }).join('');
     if (t === 'shape') {
-      html += '<span class="tb-sep"></span>' + SHAPES.map(([k, ic, name]) => `<button class="opt-btn${o.kind === k ? ' active' : ''}" data-kind="${k}" aria-label="${name}" data-tip="${name}"><i class="ti ${ic}"></i></button>`).join('');
+      html += '<span class="tb-sep"></span>' + SHAPES.map(([k, ic, name]) => `<button class="opt-btn${o.kind === k ? ' active' : ''}" data-kind="${k}" aria-label="${t(name)}" data-tip="${t(name)}"><i class="ti ${ic}"></i></button>`).join('');
     }
     if (t === 'text') {
       html += `<span class="tb-sep"></span>
-        <button class="opt-btn font-hand${o.font === 'hand' ? ' active' : ''}" data-font="hand" data-tip="Handwriting">Aa</button>
-        <button class="opt-btn font-serif${o.font === 'serif' ? ' active' : ''}" data-font="serif" data-tip="Serif">Aa</button>`;
+        <button class="opt-btn font-hand${o.font === 'hand' ? ' active' : ''}" data-font="hand" data-tip="${t('Handwriting')}">${isAr() ? 'أب' : 'Aa'}</button>
+        <button class="opt-btn font-serif${o.font === 'serif' ? ' active' : ''}" data-font="serif" data-tip="${t('Serif')}">${isAr() ? 'أب' : 'Aa'}</button>`;
     }
-    if (t === 'pen') html += `<span class="tb-sep"></span><span class="tray-label">Hold still at the end to snap a shape</span>`;
-    if (t === 'hl') html += `<span class="tb-sep"></span><span class="tray-label">Hold <span class="kbd">⇧</span> for straight lines</span>`;
-    if (t === 'text') html += `<span class="tb-sep"></span><span class="tray-label">Click the page to write</span>`;
+    if (t === 'pen') html += `<span class="tb-sep"></span><span class="tray-label">${t('Hold still at the end to snap a shape')}</span>`;
+    if (t === 'hl') html += `<span class="tb-sep"></span><span class="tray-label">${t('Hold ⇧ for straight lines')}</span>`;
+    if (t === 'text') html += `<span class="tb-sep"></span><span class="tray-label">${t('Click the page to write')}</span>`;
   }
   tray.innerHTML = html;
   tray.hidden = false;
@@ -326,6 +329,7 @@ function openSearch() {
 // ================= top bar =================
 $('#btn-home').addEventListener('click', () => goHome());
 function goHome() { location.hash = ''; }
+document.querySelectorAll('#lib-lang, #btn-lang').forEach(b => b.addEventListener('click', toggleLang));
 $('#btn-book').addEventListener('click', () => togglePopover($('#book-pop'), $('#btn-book')));
 $('#lib-book').addEventListener('click', () => togglePopover($('#book-pop'), $('#lib-book')));
 document.querySelectorAll('#shelf-view button').forEach(b => b.addEventListener('click', () => {
@@ -334,6 +338,7 @@ document.querySelectorAll('#shelf-view button').forEach(b => b.addEventListener(
 on('feature', (id, v) => {
   if (id === 'book' && S.doc) { v ? enterBook() : exitBook(); }
   if (id === 'shelf' && document.body.dataset.view === 'library') renderShelf();
+  if (id === 'rtlBooks') refreshBook();
 });
 $('#btn-sidebar').addEventListener('click', () => setSidebar());
 $('#btn-prev').addEventListener('click', () => S.viewer.goTo(S.viewer.current - 1));
@@ -391,16 +396,17 @@ addEventListener('keydown', e => {
   const mod = e.ctrlKey || e.metaKey;
   if (document.body.dataset.view !== 'reader') return;
 
-  if (mod && e.key.toLowerCase() === 'f') { e.preventDefault(); openSearch(); return; }
+  if (mod && (e.key.toLowerCase() === 'f' || e.code === 'KeyF')) { e.preventDefault(); openSearch(); return; }
   if (typing) return;
-  if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
-  if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
+  if (mod && (e.key.toLowerCase() === 'z' || e.code === 'KeyZ')) { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if (mod && (e.key.toLowerCase() === 'y' || e.code === 'KeyY')) { e.preventDefault(); redo(); return; }
   if (mod && (e.key === '=' || e.key === '+')) { e.preventDefault(); zoomStep(1); return; }
   if (mod && e.key === '-') { e.preventDefault(); zoomStep(-1); return; }
   if (mod && e.key === '0') { e.preventDefault(); S.viewer.fitWidth(); return; }
   if (mod || e.altKey) return;
 
-  const k = e.key.toLowerCase();
+  // use the physical key so shortcuts also work on an Arabic keyboard layout
+  const k = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : (e.code?.startsWith('Key') ? e.code.slice(3).toLowerCase() : e.key.toLowerCase());
   if (TOOL_KEYS[k]) { setTool(TOOL_KEYS[k]); return; }
   if (k === 'l') { setLamp(); if (isLampOn()) lampHint(); return; }
   if (k === 'z') { toggleZen(); return; }
@@ -432,6 +438,7 @@ addEventListener('visibilitychange', () => { if (document.hidden) { flushSave();
 addEventListener('pagehide', () => { flushSave(); flushMeta(); });
 
 // ================= boot =================
+applyStaticLang();
 initTheme();
 initFeatures();
 initInk(pagesEl);
@@ -439,6 +446,7 @@ initHighlights(pagesEl);
 initSelect(pagesEl);
 initBook();
 initMarks();
+initQuran();
 initLamp();
 initSidebar();
 initSearch();

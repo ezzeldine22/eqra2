@@ -8,7 +8,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23161b26'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-family='Georgia,serif' font-style='italic' font-size='40' fill='%23f2c36b'%3Ee%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..700,50;1,9..144,300..700,50&family=Inter:wght@400;500;600&family=Caveat:wght@400..700&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..700,50;1,9..144,300..700,50&family=Inter:wght@400;500;600&family=Caveat:wght@400..700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@400;700&display=swap" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/web/pdf_viewer.css" />
   <link rel="stylesheet" href="css/tokens.css" />
@@ -31,6 +31,7 @@
     <header class="lib-head">
       <div class="brand"><span class="brand-mark" aria-hidden="true">e</span>eqra2</div>
       <div class="lib-actions">
+        <button class="icon-btn lang-btn" id="lib-lang" data-tip="Language" aria-label="Language"><span class="lang-glyph">ع</span></button>
         <button class="icon-btn" id="lib-book" data-tip="Book feel" aria-label="Book feel settings"><i class="ti ti-book-2"></i></button>
         <button class="icon-btn" id="lib-theme" data-tip="Theme" aria-label="Change theme"><i class="ti ti-sun-moon"></i></button>
       </div>
@@ -38,7 +39,7 @@
 
     <div class="hero">
       <p class="eyebrow">A reader for people who love to read</p>
-      <h1>Read in a <em>better light.</em></h1>
+      <h1 data-i18n-html="hero">Read in a <em>better light.</em></h1>
       <p class="lede">Open any PDF and get a desk lamp that follows your eyes, ink that feels like a real pen, and margins you can write in.</p>
 
       <label class="dropzone" id="dropzone" tabindex="0">
@@ -51,7 +52,7 @@
         </div>
         <div class="dz-copy">
           <strong>Drop a PDF to begin</strong>
-          <span>or <u>choose a file</u>. It stays on your device.</span>
+          <span data-i18n-html="dz">or <u>choose a file</u>. It stays on your device.</span>
         </div>
       </label>
     </div>
@@ -81,7 +82,7 @@
       <div class="tb-left">
         <button class="icon-btn" id="btn-home" data-tip="Library" aria-label="Back to library"><i class="ti ti-arrow-left"></i></button>
         <button class="icon-btn" id="btn-sidebar" data-tip="Sidebar (B)" aria-label="Toggle sidebar"><i class="ti ti-layout-sidebar"></i></button>
-        <div class="doc-title" id="doc-title">Untitled</div>
+        <div class="doc-title" id="doc-title" dir="auto">Untitled</div>
       </div>
       <div class="tb-center">
         <button class="icon-btn sm" id="btn-prev" aria-label="Previous page" data-tip="Previous page"><i class="ti ti-chevron-up"></i></button>
@@ -97,6 +98,7 @@
         </div>
         <button class="icon-btn ribbon-btn" id="btn-ribbon" data-tip="Ribbon (M)" aria-label="Ribbon bookmark"><i class="ti ti-bookmark"></i></button>
         <button class="icon-btn" id="btn-book" data-tip="Book feel" aria-label="Book feel settings"><i class="ti ti-book-2"></i></button>
+        <button class="icon-btn lang-btn" id="btn-lang" data-tip="Language" aria-label="Language"><span class="lang-glyph">ع</span></button>
         <button class="icon-btn" id="btn-theme" data-tip="Theme" aria-label="Change theme"><i class="ti ti-sun-moon"></i></button>
         <button class="icon-btn" id="btn-help" data-tip="Shortcuts (?)" aria-label="Keyboard shortcuts"><i class="ti ti-keyboard"></i></button>
       </div>
@@ -122,7 +124,7 @@
       <div class="sb-panel" data-panel="search" hidden>
         <div class="search-box">
           <i class="ti ti-search"></i>
-          <input id="search-input" type="search" placeholder="Search this document" autocomplete="off" />
+          <input id="search-input" type="search" placeholder="Search this document" autocomplete="off" dir="auto" />
           <div class="search-nav">
             <button class="icon-btn xs" id="search-prev" aria-label="Previous result"><i class="ti ti-chevron-up"></i></button>
             <button class="icon-btn xs" id="search-next" aria-label="Next result"><i class="ti ti-chevron-down"></i></button>
@@ -153,7 +155,7 @@
 
     <div class="popover glass" id="tab-pop" hidden>
       <div class="pop-head"><strong>New index tab</strong><span class="muted" id="tab-page" style="font-size:12px"></span></div>
-      <input id="tab-label" class="field" maxlength="40" autocomplete="off" />
+      <input id="tab-label" class="field" maxlength="40" autocomplete="off" dir="auto" />
       <div class="swatches" id="tab-colors" style="margin:12px 0"></div>
       <button class="btn primary" id="tab-save" style="width:100%"><i class="ti ti-plus"></i> Add tab</button>
     </div>
@@ -190,7 +192,7 @@
       <label class="slider"><span>Beam</span><input type="range" id="lamp-size" min="60" max="420" step="1" /></label>
       <label class="slider"><span>Warmth</span><input type="range" id="lamp-warm" min="0" max="100" step="1" class="warm-range" /></label>
       <label class="slider"><span>Room</span><input type="range" id="lamp-dim" min="35" max="95" step="1" /></label>
-      <p class="hint">Move your mouse to aim the lamp. Use <span class="kbd">↑</span> <span class="kbd">↓</span> to move it line by line.</p>
+      <p class="hint" data-i18n-html="lampHint">Move your mouse to aim the lamp. Use <span class="kbd">↑</span> <span class="kbd">↓</span> to move it line by line.</p>
     </div>
 
     <!-- focus panel -->
@@ -200,6 +202,24 @@
       <div class="pop-sec">
         <div class="sec-title">Ambience</div>
         <div id="sounds"></div>
+      </div>
+      <div class="pop-sec quran" id="quran-sec">
+        <div class="sec-title"><i class="ti ti-book" aria-hidden="true"></i> Quran recitation</div>
+        <div class="q-box">
+          <label class="q-field"><span>Reciter</span><select id="q-reciter" dir="auto"></select></label>
+          <label class="q-field"><span>Surah</span><select id="q-surah" dir="auto"></select></label>
+          <div class="q-ctrl">
+            <button class="icon-btn sm q-skip" id="q-prev" aria-label="Previous surah" data-tip="Previous surah"><i class="ti ti-player-skip-back"></i></button>
+            <button class="q-play" id="q-play" aria-label="Play"><i class="ti ti-player-play"></i></button>
+            <button class="icon-btn sm q-skip" id="q-next" aria-label="Next surah" data-tip="Next surah"><i class="ti ti-player-skip-forward"></i></button>
+            <i class="ti ti-volume q-vol-icon" aria-hidden="true"></i>
+            <input type="range" id="q-vol" min="0" max="100" step="1" aria-label="Quran volume">
+          </div>
+          <input type="range" id="q-seek" class="q-seek" min="0" max="1000" step="1" value="0" aria-label="Surah">
+          <div class="q-meta"><span id="q-now" dir="auto"></span><span id="q-time">0:00 / 0:00</span></div>
+          <label class="q-auto"><input type="checkbox" id="q-auto" class="switch"> <span>Continue to the next surah</span></label>
+          <p class="hint" id="q-status">Plays on its own. Other sounds pause while it plays.</p>
+        </div>
       </div>
       <div class="pop-sec">
         <div class="sec-title">Focus timer</div>
@@ -237,8 +257,8 @@
 
     <!-- note card -->
     <div class="notecard glass" id="notecard" hidden>
-      <blockquote id="nc-quote"></blockquote>
-      <textarea id="nc-text" rows="4" placeholder="Write a thought…"></textarea>
+      <blockquote id="nc-quote" dir="auto"></blockquote>
+      <textarea id="nc-text" rows="4" placeholder="Write a thought…" dir="auto"></textarea>
       <div class="nc-foot">
         <span class="muted" id="nc-meta"></span>
         <button class="btn primary sm" id="nc-done">Done</button>

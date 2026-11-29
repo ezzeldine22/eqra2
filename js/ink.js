@@ -181,7 +181,7 @@ function textEl(it, page) {
   el.className = 'tnote ' + (it.font === 'serif' ? 'serif' : 'hand');
   el.dataset.id = it.id;
   el.dataset.page = page;
-  el.dataset.ph = 'Write here…';
+  el.dir = 'auto';
   el.style.left = it.x + 'px';
   el.style.top = it.y + 'px';
   el.style.fontSize = it.size + 'px';

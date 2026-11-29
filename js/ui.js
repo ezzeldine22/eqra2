@@ -1,5 +1,6 @@
 // Small UI helpers: toast, anchored popovers, theme.
 import { prefs } from './store.js';
+import { t as tr } from './i18n.js';
 
 const $ = sel => document.querySelector(sel);
 export { $ };
@@ -7,7 +8,7 @@ export { $ };
 let toastT;
 export function toast(msg, ms = 2600) {
   const el = $('#toast');
-  el.textContent = msg;
+  el.textContent = tr(msg);
   el.classList.add('show');
   clearTimeout(toastT);
   toastT = setTimeout(() => el.classList.remove('show'), ms);
@@ -74,7 +75,7 @@ export function setTheme(t) {
 export function cycleTheme() {
   const t = THEMES[(THEMES.indexOf(currentTheme()) + 1) % THEMES.length];
   setTheme(t);
-  toast(THEME_NAME[t] + ' theme');
+  toast(`${THEME_NAME[t]} theme`);
 }
 export function initTheme() {
   let t = currentTheme();
@@ -89,12 +90,12 @@ export function escapeHtml(s) {
 
 export function timeAgo(ts) {
   const s = (Date.now() - ts) / 1000;
-  if (s < 60) return 'just now';
-  if (s < 3600) return Math.round(s / 60) + ' min ago';
-  if (s < 86400) return Math.round(s / 3600) + ' h ago';
+  if (s < 60) return tr('just now');
+  if (s < 3600) return tr('{n} min ago', { n: Math.round(s / 60) });
+  if (s < 86400) return tr('{n} h ago', { n: Math.round(s / 3600) });
   const d = Math.round(s / 86400);
-  if (d === 1) return 'yesterday';
-  if (d < 30) return d + ' days ago';
+  if (d === 1) return tr('yesterday');
+  if (d < 30) return tr('{n} days ago', { n: d });
   return new Date(ts).toLocaleDateString();
 }
 

@@ -1,7 +1,10 @@
 :root {
-  --font-serif: 'Fraunces', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
-  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-hand: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
+  /* Arabic: the iPhone's own font (SF Arabic) on Apple devices, a close match elsewhere */
+  --font-ar: -apple-system, BlinkMacSystemFont, 'SF Arabic', 'SF Pro Text', 'IBM Plex Sans Arabic', 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+  --font-serif: 'Fraunces', 'Iowan Old Style', 'Palatino Linotype', Georgia, var(--font-ar);
+  --font-sans: 'Inter', var(--font-ar);
+  --font-hand: 'Caveat', 'Aref Ruqaa', 'Segoe Print', 'Bradley Hand', cursive;
+  --font-book-ar: 'Amiri', 'Fraunces', Georgia, serif;
 
   --bg: #eceef3;
   --bg-2: #f6f7fa;
@@ -101,3 +104,16 @@
   --blob-3: #132824;
   color-scheme: dark;
 }
+
+/* Arabic interface: everything uses the iPhone Arabic font */
+html[lang="ar"] {
+  --font-sans: var(--font-ar);
+  --font-serif: var(--font-ar);
+}
+html[lang="ar"] body { font-size: 15.5px; }
+html[lang="ar"] *, html[lang="ar"] *::before, html[lang="ar"] *::after { letter-spacing: 0 !important; }
+html[lang="ar"] em, html[lang="ar"] i:not(.ti), html[lang="ar"] q, html[lang="ar"] blockquote,
+html[lang="ar"] .hero h1 em, html[lang="ar"] .spine-title { font-style: normal; }
+html[lang="ar"] .hero h1 { font-weight: 700; line-height: 1.25; }
+html[lang="ar"] .hero h1 em { font-weight: 700; }
+html[lang="ar"] .shelf-head h2, html[lang="ar"] .pop-head strong, html[lang="ar"] .dz-copy strong { font-weight: 600; }

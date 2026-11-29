@@ -1,24 +1,36 @@
 // Focus tools: generated ambient sounds (no audio files), a Pomodoro timer and zen mode.
+import { t } from './i18n.js';
 import { prefs } from './store.js';
 import { $, toast } from './ui.js';
+import { S, on, emit } from './state.js';
 
 // ================= ambience (Web Audio synthesis) =================
 const SOUNDS = [
-  { id: 'rain', name: 'Soft rain', icon: 'ti-cloud-rain' },
-  { id: 'cafe', name: 'Quiet café', icon: 'ti-coffee' },
-  { id: 'fire', name: 'Fireplace', icon: 'ti-flame' },
-  { id: 'waves', name: 'Ocean waves', icon: 'ti-ripple' },
+  // boost evens out how loud each generated sound is at the same slider position
+  { id: 'rain', name: 'Soft rain', icon: 'ti-cloud-rain', boost: 2 },
+  { id: 'cafe', name: 'Quiet café', icon: 'ti-coffee', boost: 5.5 },
+  { id: 'fire', name: 'Fireplace', icon: 'ti-flame', boost: 1.8 },
+  { id: 'waves', name: 'Ocean waves', icon: 'ti-ripple', boost: 2.7 },
 ];
 let ctx = null, master = null;
 const live = {};
 const vols = prefs.get('soundVols', { rain: 55, cafe: 45, fire: 50, waves: 50 });
 
+const level = id => (vols[id] / 100) * 0.9 * SOUNDS.find(x => x.id === id).boost;
+
 function audio() {
   if (!ctx) {
+    // iPhone: play through the media channel so the silent switch doesn't mute the sounds
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     master = ctx.createGain();
     master.gain.value = 0.9;
-    master.connect(ctx.destination);
+    // gentle limiter so several sounds together never distort
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -10; limiter.knee.value = 8; limiter.ratio.value = 6;
+    limiter.attack.value = 0.005; limiter.release.value = 0.25;
+    master.connect(limiter);
+    limiter.connect(ctx.destination);
   }
   if (ctx.state === 'suspended') ctx.resume();
   return ctx;
@@ -129,9 +141,11 @@ function setSound(id, onOff) {
   audio();
   const btn = document.querySelector(`.sound [data-snd="${id}"]`);
   if (onOff && !live[id]) {
+    if (S.quranPlaying) emit('quran-pause-request');   // the Quran always plays alone
     const s = makeSound(id);
     live[id] = s;
-    s.out.gain.linearRampToValueAtTime((vols[id] / 100) * 0.9, ctx.currentTime + 1.2);
+    s.out.gain.setValueAtTime(0.0001, ctx.currentTime);
+    s.out.gain.linearRampToValueAtTime(level(id), ctx.currentTime + 1.2);
   } else if (!onOff && live[id]) {
     const s = live[id];
     delete live[id];
@@ -141,25 +155,31 @@ function setSound(id, onOff) {
     setTimeout(() => { s.stop(); s.out.disconnect(); }, 900);
   }
   btn?.classList.toggle('on', !!live[id]);
+  btn?.setAttribute('aria-pressed', !!live[id]);
   updateFocusBtn();
 }
+export function stopAmbience() { Object.keys(live).forEach(id => setSound(id, false)); }
 
 function buildSounds() {
   $('#sounds').innerHTML = SOUNDS.map(s => `
     <div class="sound">
-      <button data-snd="${s.id}" aria-label="${s.name}"><i class="ti ${s.icon}"></i></button>
-      <label class="snd-body"><span>${s.name}</span><input type="range" min="0" max="100" step="1" value="${vols[s.id]}" data-vol="${s.id}" aria-label="${s.name} volume"></label>
+      <button data-snd="${s.id}" aria-label="${t(s.name)}" aria-pressed="false"><i class="ti ${s.icon}"></i></button>
+      <div class="snd-body"><span class="snd-name" data-snd-name="${s.id}">${t(s.name)}</span><input type="range" min="0" max="100" step="1" value="${vols[s.id]}" data-vol="${s.id}" aria-label="${t('{name} volume', { name: t(s.name) })}"></div>
     </div>`).join('');
   $('#sounds').addEventListener('click', e => {
-    const b = e.target.closest('[data-snd]');
-    if (b) setSound(b.dataset.snd, !live[b.dataset.snd]);
+    // the icon or the name toggles the sound
+    const b = e.target.closest('[data-snd], [data-snd-name]');
+    if (!b) return;
+    const id = b.dataset.snd || b.dataset.sndName;
+    setSound(id, !live[id]);
   });
   $('#sounds').addEventListener('input', e => {
     const id = e.target.dataset.vol;
     if (!id) return;
     vols[id] = +e.target.value;
     prefs.set('soundVols', vols);
-    if (live[id]) live[id].out.gain.setTargetAtTime((vols[id] / 100) * 0.9, ctx.currentTime, 0.1);
+    if (live[id]) live[id].out.gain.setTargetAtTime(level(id), ctx.currentTime, 0.1);
+    else if (vols[id] > 0) setSound(id, true);   // moving the slider of a silent sound turns it on
   });
 }
 
@@ -170,8 +190,8 @@ pomo.remaining = pomo.len * 60;
 function fmt(s) { s = Math.max(0, Math.round(s)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }
 function renderPomo() {
   $('#pomo-time').textContent = fmt(pomo.remaining);
-  $('#pomo-mode').textContent = pomo.mode === 'focus' ? 'Focus session' : 'Short break. Rest your eyes.';
-  $('#pomo-start').innerHTML = pomo.running ? '<i class="ti ti-player-pause"></i> Pause' : `<i class="ti ti-player-play"></i> ${pomo.remaining < (pomo.mode === 'focus' ? pomo.len : 5) * 60 ? 'Resume' : 'Start'}`;
+  $('#pomo-mode').textContent = t(pomo.mode === 'focus' ? 'Focus session' : 'Short break. Rest your eyes.');
+  $('#pomo-start').innerHTML = pomo.running ? `<i class="ti ti-player-pause"></i> ${t('Pause')}` : `<i class="ti ti-player-play"></i> ${t(pomo.remaining < (pomo.mode === 'focus' ? pomo.len : 5) * 60 ? 'Resume' : 'Start')}`;
   const chip = $('#pomo-chip');
   chip.hidden = !pomo.running && pomo.remaining === (pomo.mode === 'focus' ? pomo.len : 5) * 60;
   chip.querySelector('span').textContent = fmt(pomo.remaining);
@@ -180,6 +200,7 @@ function renderPomo() {
   updateFocusBtn();
 }
 function chime() {
+  if (S.quranPlaying) return;   // never interrupt the recitation
   audio();
   const t = ctx.currentTime;
   [659.25, 880, 1318.5].forEach((f, i) => {
@@ -232,6 +253,11 @@ export function toggleZen(force) {
 
 export function initFocus() {
   buildSounds();
+  on('quran-play', () => {
+    stopAmbience();
+    $('#sounds').classList.add('paused-for-quran');
+  });
+  on('quran-stop', () => $('#sounds').classList.remove('paused-for-quran'));
   renderPomo();
   $('#pomo-start').addEventListener('click', togglePomo);
   $('#pomo-reset').addEventListener('click', resetPomo);

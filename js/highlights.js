@@ -1,4 +1,5 @@
 // Text highlights (from selection), notes on highlights, notes list and Markdown export.
+import { t, tn } from './i18n.js';
 import { S, on, emit, uid, commit, HL_COLORS } from './state.js';
 import { $, toast, escapeHtml, downloadText } from './ui.js';
 
@@ -118,7 +119,7 @@ function createFromSelection(color, withNote) {
 // ---------- menus ----------
 function buildSwatches() {
   const wrap = $('#sel-swatches');
-  wrap.innerHTML = HL_COLORS.map(c => `<button class="swatch" data-c="${c.c}" style="background:${c.c}" aria-label="${c.name} highlight" data-tip="${c.name}"></button>`).join('');
+  wrap.innerHTML = HL_COLORS.map(c => `<button class="swatch" data-c="${c.c}" style="background:${c.c}" aria-label="${t('{name} highlight', { name: t(c.name) })}" data-tip="${t(c.name)}"></button>`).join('');
   wrap.addEventListener('click', e => {
     const b = e.target.closest('.swatch');
     if (!b) return;
@@ -146,9 +147,9 @@ function openCard(h, anchorEl) {
   hideMenu();
   cardH = h;
   card.hidden = false;
-  $('#nc-quote').textContent = h.text || 'Highlighted area';
+  $('#nc-quote').textContent = h.text || t('Highlighted area');
   $('#nc-text').value = h.note || '';
-  $('#nc-meta').textContent = 'Page ' + h.page;
+  $('#nc-meta').textContent = t('Page {n}', { n: h.page });
   const p = S.viewer.pages[h.page - 1];
   let r;
   if (anchorEl) r = anchorEl.getBoundingClientRect();
@@ -189,19 +190,19 @@ export function renderNotesList() {
   const badge = $('#notes-count');
   badge.hidden = !total;
   badge.textContent = total;
-  $('#notes-sub').textContent = total ? `${total} highlight${total > 1 ? 's' : ''} · ${hs.filter(h => h.note).length} with notes` : 'Highlights and notes';
+  $('#notes-sub').textContent = total ? `${tn(total, '{n} highlight', '{n} highlights')} · ${t('{n} with notes', { n: hs.filter(h => h.note).length })}` : t('Highlights and notes');
   if (!total && !inkPages.length) {
-    list.innerHTML = `<div class="empty"><i class="ti ti-highlight"></i><strong>Nothing marked yet</strong>Select text while reading to highlight it or add a note. Everything you mark shows up here.</div>`;
+    list.innerHTML = `<div class="empty"><i class="ti ti-highlight"></i><strong>${t('Nothing marked yet')}</strong>${t('Select text while reading to highlight it or add a note. Everything you mark shows up here.')}</div>`;
     return;
   }
   const groups = new Map();
   hs.forEach(h => { if (!groups.has(h.page)) groups.set(h.page, []); groups.get(h.page).push({ h }); });
   inkPages.forEach(ip => { if (!groups.has(ip.page)) groups.set(ip.page, []); groups.get(ip.page).push({ ink: ip.count }); });
   list.innerHTML = [...groups.entries()].sort((a, b) => a[0] - b[0]).map(([page, items]) => `
-    <div class="note-group"><div class="ng-title">Page ${page}</div>
+    <div class="note-group"><div class="ng-title">${t('Page {n}', { n: page })}</div>
       ${items.map(it => it.h
-        ? `<button class="note-item" data-id="${it.h.id}" style="--c:${it.h.color}"><q>${escapeHtml(it.h.text || 'Highlighted area')}</q>${it.h.note ? `<p>${escapeHtml(it.h.note)}</p>` : ''}</button>`
-        : `<button class="note-item" data-page="${page}" style="--c:var(--gold)"><span class="ink-tag"><i class="ti ti-scribble"></i>${it.ink} drawing${it.ink > 1 ? 's' : ''} and text</span></button>`).join('')}
+        ? `<button class="note-item" data-id="${it.h.id}" style="--c:${it.h.color}"><q dir="auto">${escapeHtml(it.h.text || t('Highlighted area'))}</q>${it.h.note ? `<p dir="auto">${escapeHtml(it.h.note)}</p>` : ''}</button>`
+        : `<button class="note-item" data-page="${page}" style="--c:var(--gold)"><span class="ink-tag"><i class="ti ti-scribble"></i>${tn(it.ink, '{n} drawing and text', '{n} drawings and text')}</span></button>`).join('')}
     </div>`).join('');
 }
 

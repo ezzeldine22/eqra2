@@ -1,4 +1,5 @@
 // "Book feel" features: each one can be switched on or off and is remembered.
+import { t } from './i18n.js';
 import { prefs } from './store.js';
 import { emit } from './state.js';
 
@@ -9,6 +10,7 @@ export const FEATURES = [
   { group: 'Marking', id: 'dogears', icon: 'ti-file-symlink', label: 'Dog-ears', desc: 'Click a page’s top corner to fold it.', key: 'D', def: true },
   { group: 'Marking', id: 'ribbon', icon: 'ti-bookmark', label: 'Ribbon bookmark', desc: 'A silk ribbon that keeps your place.', key: 'M', def: true },
   { group: 'Marking', id: 'tabs', icon: 'ti-tags', label: 'Index tabs', desc: 'Colored tabs on the page edge that jump to sections.', def: true },
+  { group: 'Reading', id: 'rtlBooks', icon: 'ti-text-direction-rtl', label: 'Arabic books open right to left', desc: 'PDFs written in Arabic turn their pages from right to left.', def: true, needs: 'book' },
   { group: 'Library', id: 'shelf', icon: 'ti-books', label: 'Bookshelf', desc: 'Show your library as book spines on a wooden shelf.', def: true },
 ];
 
@@ -39,15 +41,15 @@ function syncSwitches() {
 export function initFeatures() {
   applyClasses();
   const pop = document.getElementById('book-pop');
-  let html = '<div class="pop-head"><strong>Book feel</strong><span class="muted" style="font-size:12px">Turn any of these on or off</span></div>';
+  let html = `<div class="pop-head"><strong>${t('Book feel')}</strong><span class="muted" style="font-size:12px">${t('Turn any of these on or off')}</span></div>`;
   let group = '';
   for (const f of FEATURES) {
-    if (f.group !== group) { group = f.group; html += `<div class="sec-title feat-group">${group}</div>`; }
+    if (f.group !== group) { group = f.group; html += `<div class="sec-title feat-group">${t(group)}</div>`; }
     html += `
       <label class="feat">
         <i class="ti ${f.icon}" aria-hidden="true"></i>
-        <span class="feat-text"><b>${f.label}${f.key ? ` <span class="kbd">${f.key}</span>` : ''}</b><small>${f.desc}${f.needs ? ' Works in two-page book mode.' : ''}</small></span>
-        <input type="checkbox" class="switch" data-feat="${f.id}" aria-label="${f.label}">
+        <span class="feat-text"><b>${t(f.label)}${f.key ? ` <span class="kbd">${f.key}</span>` : ''}</b><small>${t(f.desc)}${f.needs ? t(' Works in two-page book mode.') : ''}</small></span>
+        <input type="checkbox" class="switch" data-feat="${f.id}" aria-label="${t(f.label)}">
       </label>`;
   }
   pop.innerHTML = html;

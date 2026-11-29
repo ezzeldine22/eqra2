@@ -1,5 +1,6 @@
 // Full-text search: background index, results list and in-page hit highlighting.
 // Matching ignores whitespace, so phrases that wrap across lines still match.
+import { t } from './i18n.js';
 import { S, emit } from './state.js';
 import { $, escapeHtml } from './ui.js';
 
@@ -8,7 +9,17 @@ let indexing = null;
 let state = { q: '', results: [], cur: -1 };
 let words = 0;
 
-const norm = s => s.toLowerCase();
+// Matching ignores spaces, case, Arabic diacritics (tashkeel) and tatweel,
+// and treats letter variants alike (أ إ آ ٱ → ا, ى → ي, ة → ه, ؤ → و, ئ → ي).
+const AR_MARKS = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
+function normCh(ch) {
+  if (/\s/.test(ch)) return '';
+  return ch.normalize('NFKC').toLowerCase()
+    .replace(AR_MARKS, '')
+    .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+    .replace(/\s/g, '');
+}
+const norm = s => [...s].map(normCh).join('');
 
 function buildEntry(items) {
   let disp = '';
@@ -18,8 +29,7 @@ function buildEntry(items) {
     if (typeof it.str !== 'string') continue;
     for (const ch of it.str) {
       if (/\s/.test(ch)) { disp += ' '; continue; }
-      map.push(disp.length);
-      stripped += norm(ch);
+      for (const c of normCh(ch)) { map.push(disp.length); stripped += c; }
       disp += ch;
     }
     if (it.hasEOL) disp += ' ';
@@ -47,7 +57,7 @@ export function buildIndex() {
       index[i] = buildEntry(tc.items);
       words += index[i].disp.split(/\s+/).filter(Boolean).length;
       if (i % 20 === 0) {
-        if (state.q) $('#search-meta').textContent = `Indexing… ${Math.round((i / pages.length) * 100)}%`;
+        if (state.q) $('#search-meta').textContent = t('Indexing… {pct}%', { pct: Math.round((i / pages.length) * 100) });
         await new Promise(r => setTimeout(r, 0));
       }
     }
@@ -101,11 +111,11 @@ function renderResults(onlyCurrent = false) {
   const list = $('#search-results');
   if (!state.q.trim()) {
     meta.textContent = '';
-    list.innerHTML = `<div class="empty"><i class="ti ti-text-scan-2"></i><strong>Find anything</strong>Search words or phrases across every page.</div>`;
+    list.innerHTML = `<div class="empty"><i class="ti ti-text-scan-2"></i><strong>${t('Find anything')}</strong>${t('Search words or phrases across every page.')}</div>`;
     return;
   }
   const n = state.results.length;
-  meta.textContent = n ? `${state.cur + 1} of ${n}${n > 2000 ? '+' : ''} results` : 'No results. Check the spelling, or this PDF may be a scan without text.';
+  meta.textContent = n ? t('{cur} of {n} results', { cur: state.cur + 1, n: n + (n > 2000 ? '+' : '') }) : t('No results. Check the spelling, or this PDF may be a scan without text.');
   if (onlyCurrent) {
     list.querySelectorAll('.sr-item.current').forEach(el => el.classList.remove('current'));
     const el = list.querySelector(`[data-i="${state.cur}"]`);
@@ -116,7 +126,7 @@ function renderResults(onlyCurrent = false) {
   list.innerHTML = state.results.slice(0, 300).map((r, i) => {
     const d = index[r.page - 1].disp;
     const a = Math.max(0, r.s - 50), b = Math.min(d.length, r.end + 70);
-    return `<button class="sr-item${i === state.cur ? ' current' : ''}" data-i="${i}"><b>Page ${r.page}</b>${a > 0 ? '…' : ''}${escapeHtml(d.slice(a, r.s))}<mark>${escapeHtml(d.slice(r.s, r.end))}</mark>${escapeHtml(d.slice(r.end, b))}${b < d.length ? '…' : ''}</button>`;
+    return `<button class="sr-item${i === state.cur ? ' current' : ''}" data-i="${i}"><b>${t('Page {n}', { n: r.page })}</b>${a > 0 ? '…' : ''}${escapeHtml(d.slice(a, r.s))}<mark>${escapeHtml(d.slice(r.s, r.end))}</mark>${escapeHtml(d.slice(r.end, b))}${b < d.length ? '…' : ''}</button>`;
   }).join('');
 }
 
@@ -149,9 +159,7 @@ export function applyHits(p) {
   const map = []; // stripped index -> [divIndex, charIndex]
   strs.forEach((s, di) => {
     for (let ci = 0; ci < s.length; ci++) {
-      if (/\s/.test(s[ci])) continue;
-      stripped += norm(s[ci]);
-      map.push([di, ci]);
+      for (const c of normCh(s[ci])) { stripped += c; map.push([di, ci]); }
     }
   });
   const cur = state.results[state.cur];
