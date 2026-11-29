@@ -43,7 +43,9 @@ S.viewer = new Viewer(viewport, pagesEl, {
   onScroll: f => emit('scroll', f),
   onScale: s => {
     $('#zoom-val').textContent = Math.round(s * 100) + '%';
-    if (S.doc && !S.viewer.bookCtl) { S.doc.scale = S.viewer.fitMode ? 'fit' : s; }
+    if (S.doc && !S.viewer.bookCtl) { S.doc.scale = S.viewer.fitMode === 'width' ? 'fit' : S.viewer.fitMode === 'auto' ? 'auto' : s; }
+    $('#btn-fit').classList.toggle('active', S.viewer.fitMode === 'width');
+    $('#btn-fit').setAttribute('aria-pressed', S.viewer.fitMode === 'width');
   },
   onTextLayer: p => applyHits(p),
   onBuilt: pages => { applyPageCursors(); emit('built', pages); },
@@ -166,7 +168,7 @@ async function openDoc(id) {
   else if (innerWidth <= 720) S.viewer.fitWidth();
   else if (doc.scale && doc.scale !== 'fit') S.viewer.setScale(doc.scale);
   else if (doc.scale === 'fit') S.viewer.fitWidth();
-  else S.viewer.setScale(S.viewer.autoScale());
+  else S.viewer.fitAuto();   // new books: a comfortable size that keeps fitting the window
   $('#zoom-val').textContent = Math.round(S.viewer.scale * 100) + '%';
   requestAnimationFrame(() => {
     const page = Math.min(doc.page || 1, pdf.numPages);
@@ -395,7 +397,12 @@ function zoomStep(dir) {
 }
 $('#zoom-in').addEventListener('click', () => zoomStep(1));
 $('#zoom-out').addEventListener('click', () => zoomStep(-1));
-$('#zoom-val').addEventListener('click', () => { S.viewer.fitWidth(); toast('Fit to width'); });
+$('#zoom-val').addEventListener('click', () => { S.viewer.fitWidth(); toast('Fit to screen'); });
+$('#btn-fit').addEventListener('click', () => {
+  // on: fill the screen width and keep fitting; off: back to the comfortable size (which also fits)
+  if (S.viewer.fitMode === 'width') { S.viewer.fitAuto(); toast(t('Comfortable size')); }
+  else { S.viewer.fitWidth(); toast(t('Fit to screen')); }
+});
 $('#btn-theme').addEventListener('click', cycleTheme);
 $('#lib-theme').addEventListener('click', cycleTheme);
 $('#btn-help').addEventListener('click', () => $('#help').showModal());

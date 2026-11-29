@@ -362,7 +362,7 @@ export function exitBook(silent = false) {
   S.viewer.bookCtl = null;
   S.viewer.pages.forEach(p => p.el.classList.remove('in-spread', 'spread-left', 'spread-right', 'spread-single'));
   if (silent || !S.doc) return;
-  S.viewer.setScale(S.viewer.autoScale());
+  S.viewer.fitAuto();
   requestAnimationFrame(() => S.viewer.goTo(cur, { smooth: false }));
 }
 

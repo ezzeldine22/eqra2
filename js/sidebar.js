@@ -11,7 +11,7 @@ let activeTab = 'outline';
 export function setSidebar(open) {
   document.body.classList.toggle('sb-open', open ?? !document.body.classList.contains('sb-open'));
   prefs.set('sidebar', document.body.classList.contains('sb-open'));
-  if (S.viewer?.fitMode) setTimeout(() => S.viewer.fitWidth(), 460);
+  setTimeout(() => S.viewer?.refit(), 460);   // keep the page fitting next to the sidebar
 }
 export function showTab(tab) {
   activeTab = tab;

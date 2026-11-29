@@ -347,6 +347,7 @@ html[lang="ar"] .sig-name { font: 700 19px/1.2 'Amiri', var(--font-ar); }
   font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--ink-2);
 }
 .zoom-val:hover { background: var(--hover); }
+.fit-btn.active { background: var(--gold-soft); color: var(--gold); }
 
 /* viewport + pages */
 #viewport {

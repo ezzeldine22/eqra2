@@ -23,7 +23,9 @@ export class Viewer {
     this._onScroll = this._onScroll.bind(this);
     this.sc.addEventListener('scroll', this._onScroll, { passive: true });
     this.bookCtl = null;   // set by book mode; takes over navigation and fitting
-    this._ro = new ResizeObserver(() => { if (this.bookCtl) this.bookCtl.fit(); else if (this.fitMode) this.fitWidth(); });
+    // fitMode: 'width' (fill the screen width), 'auto' (comfortable size that still fits), or false (a zoom you chose)
+    this.fitMode = 'auto';
+    this._ro = new ResizeObserver(() => { if (this.bookCtl) this.bookCtl.fit(); else this.refit(); });
     this._ro.observe(this.sc);
   }
 
@@ -128,12 +130,24 @@ export class Viewer {
   }
   fitWidth() {
     if (this.bookCtl) return this.bookCtl.fit();
-    this.fitMode = true;
+    this.fitMode = 'width';
     this.setScale(this.fitWidthScale(), null, true);
   }
   autoScale() {
     // comfortable default: fit width, but never larger than ~1.45 on big screens
     return Math.min(this.fitWidthScale(), 1.45);
+  }
+  /** comfortable size that keeps fitting when the window or sidebar changes */
+  fitAuto() {
+    if (this.bookCtl) return this.bookCtl.fit();
+    this.fitMode = 'auto';
+    this.setScale(this.autoScale(), null, true);
+  }
+  /** re-apply the current fit after the window, sidebar or layout changed */
+  refit() {
+    if (!this.pages.length || this.bookCtl) return;
+    if (this.fitMode === 'width') this.setScale(this.fitWidthScale(), null, true);
+    else if (this.fitMode === 'auto') this.setScale(this.autoScale(), null, true);
   }
 
   setScale(s, anchor = null, keepFit = false) {
