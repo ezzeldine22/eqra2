@@ -2,7 +2,7 @@
 // It always plays on its own: starting it pauses the ambience, and starting ambience pauses it.
 import { S, on, emit } from './state.js';
 import { prefs } from './store.js';
-import { $, toast, escapeHtml } from './ui.js';
+import { $, toast, escapeHtml, safeNum } from './ui.js';
 import { t, isAr } from './i18n.js';
 
 const API = 'https://www.mp3quran.net/api/v3';
@@ -29,6 +29,13 @@ async function cachedJSON(url, key) {
   return data;
 }
 
+function isAudioServer(url) {
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' && (u.hostname === 'mp3quran.net' || u.hostname.endsWith('.mp3quran.net'));
+  } catch { return false; }
+}
+
 function pickMoshaf(list) {
   const hafs = m => /حفص|hafs/i.test(m.name);
   const murattal = m => /مرتل|murattal/i.test(m.name);
@@ -45,11 +52,15 @@ function load() {
     cachedJSON(`${API}/reciters?language=${lang}`, 'q-reciters-' + lang),
     cachedJSON(`${API}/suwar?language=${lang}`, 'q-suwar-' + lang),
   ]).then(([r, s]) => {
-    reciters = r.reciters.map(x => {
+    // treat the API as untrusted: numeric ids, text names, and audio only from mp3quran.net over https
+    reciters = (r.reciters || []).map(x => {
       const m = pickMoshaf(x.moshaf || []);
-      return m && { id: x.id, name: x.name.trim(), server: m.server, surahs: new Set(String(m.surah_list).split(',').map(Number)) };
+      const id = safeNum(x.id, NaN);
+      if (!m || !Number.isInteger(id) || !isAudioServer(m.server)) return null;
+      return { id, name: String(x.name || '').trim(), server: m.server, surahs: new Set(String(m.surah_list).split(',').map(Number)) };
     }).filter(Boolean);
-    suwar = s.suwar.map(x => ({ id: x.id, name: x.name.trim() }));
+    suwar = (s.suwar || []).map(x => ({ id: safeNum(x.id, NaN), name: String(x.name || '').trim() }))
+      .filter(x => Number.isInteger(x.id) && x.id >= 1 && x.id <= 114);
     buildSelects();
     setStatus(t('Plays on its own. Other sounds pause while it plays.'));
   }).catch(err => {

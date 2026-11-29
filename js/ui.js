@@ -84,6 +84,11 @@ export function initTheme() {
   setTheme(t);
 }
 
+// ---------- safe values for HTML/SVG templates (defense in depth for stored data) ----------
+export const safeColor = (c, fallback = '#1b1f2a') => (typeof c === 'string' && /^#[0-9a-f]{3,8}$/i.test(c) ? c : fallback);
+export const safeNum = (v, fallback = 0) => (Number.isFinite(+v) ? +v : fallback);
+export const safeId = v => String(v ?? '').replace(/[^\w-]/g, '');
+
 export function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }

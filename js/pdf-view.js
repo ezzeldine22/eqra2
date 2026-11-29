@@ -1,8 +1,9 @@
 // PDF viewer: lazy page rendering, zoom with anchoring, page tracking.
-import * as pdfjsLib from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs';
+// PDF.js is self-hosted (vendor/) so no third-party server can change the code that reads your files
+import * as pdfjsLib from '../vendor/pdfjs-4.10.38/pdf.min.mjs';
 
-const CDN = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/';
-pdfjsLib.GlobalWorkerOptions.workerSrc = CDN + 'build/pdf.worker.min.mjs';
+const PDFJS = new URL('../vendor/pdfjs-4.10.38/', import.meta.url).href;
+pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs';
 export { pdfjsLib };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -30,9 +31,9 @@ export class Viewer {
     this.destroy();
     const task = pdfjsLib.getDocument({
       data,
-      cMapUrl: CDN + 'cmaps/',
+      cMapUrl: PDFJS + 'cmaps/',
       cMapPacked: true,
-      standardFontDataUrl: CDN + 'standard_fonts/',
+      standardFontDataUrl: PDFJS + 'standard_fonts/',
       isEvalSupported: false,
     });
     this.task = task;

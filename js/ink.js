@@ -1,7 +1,7 @@
 // Ink: pressure-aware pen, marker, shapes (with hold-to-snap), text notes, eraser.
-import { getStroke, getStrokePoints } from 'https://cdn.jsdelivr.net/npm/perfect-freehand@1.2.2/+esm';
+import { getStroke, getStrokePoints } from '../vendor/perfect-freehand-1.2.2/index.mjs';
 import { S, on, emit, uid, pageItems, addItems, removeItems, updateItem, commit, scheduleSave } from './state.js';
-import { toast } from './ui.js';
+import { toast, safeColor, safeNum, safeId } from './ui.js';
 import { recognizeShape } from './shapes.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -124,7 +124,7 @@ function rotAttr(it) {
 
 function shapeSvg(item) {
   const { k, x1, y1, x2, y2, c, w } = item;
-  const common = `class="shape" stroke="${c}" stroke-width="${w}" data-id="${item.id}"${rotAttr(item)}`;
+  const common = `class="shape" stroke="${safeColor(c)}" stroke-width="${safeNum(w, 1.4)}" data-id="${safeId(item.id)}"${rotAttr(item)}`;
   const x = Math.min(x1, x2), y = Math.min(y1, y2), ww = Math.abs(x2 - x1), hh = Math.abs(y2 - y1);
   if (k === 'rect') return `<rect ${common} x="${r2(x)}" y="${r2(y)}" width="${r2(ww)}" height="${r2(hh)}" rx="${Math.min(3, ww / 4, hh / 4)}"/>`;
   if (k === 'ellipse') return `<ellipse ${common} cx="${r2(x + ww / 2)}" cy="${r2(y + hh / 2)}" rx="${r2(ww / 2)}" ry="${r2(hh / 2)}"/>`;
@@ -136,12 +136,12 @@ export function itemSvg(item, useCache = true) {
   if (item.t === 'shape') return shapeSvg(item);
   let d = useCache ? pathCache.get(item.pts) : null;
   if (!d) { d = strokePath(item); if (useCache) pathCache.set(item.pts, d); }
-  if (item.t === 'hl') return `<path class="hls" d="${d}" fill="${item.c}" fill-opacity=".42" data-id="${item.id}"${rotAttr(item)}/>`;
-  return `<path class="pen" d="${d}" fill="${item.c}"${penAttrs(item)} data-id="${item.id}"${rotAttr(item)}/>`;
+  if (item.t === 'hl') return `<path class="hls" d="${d}" fill="${safeColor(item.c, '#ffd84d')}" fill-opacity=".42" data-id="${safeId(item.id)}"${rotAttr(item)}/>`;
+  return `<path class="pen" d="${d}" fill="${safeColor(item.c)}"${penAttrs(item)} data-id="${safeId(item.id)}"${rotAttr(item)}/>`;
 }
 function penAttrs(item) {
   if (item.pen === 'pencil') return ' fill-opacity=".9" filter="url(#ink-pencil)"';
-  if (item.pen === 'calligraphy') return ` stroke="${item.c}" stroke-width=".45" stroke-linejoin="round"`;
+  if (item.pen === 'calligraphy') return ` stroke="${safeColor(item.c)}" stroke-width=".45" stroke-linejoin="round"`;
   if (item.pen === 'felt') return ' fill-opacity=".94"';
   return '';
 }
@@ -215,7 +215,7 @@ function textEl(it, page) {
   el.style.left = it.x + 'px';
   el.style.top = it.y + 'px';
   el.style.fontSize = it.size + 'px';
-  el.style.color = it.c;
+  el.style.color = safeColor(it.c);
   el.contentEditable = S.tool === 'text' ? EDITABLE : 'false';
   el.textContent = it.text || '';
   const grip = document.createElement('span');
@@ -379,8 +379,8 @@ function drawLive() {
   else {
     const d = strokePath(item, false);
     html = item.t === 'hl'
-      ? `<path class="hls" d="${d}" fill="${item.c}" fill-opacity=".42"/>`
-      : `<path class="pen" d="${d}" fill="${item.c}"${penAttrs(item)}/>`;
+      ? `<path class="hls" d="${d}" fill="${safeColor(item.c, '#ffd84d')}" fill-opacity=".42"/>`
+      : `<path class="pen" d="${d}" fill="${safeColor(item.c)}"${penAttrs(item)}/>`;
   }
   const tmp = document.createElementNS(SVG_NS, 'svg');
   tmp.innerHTML = html;

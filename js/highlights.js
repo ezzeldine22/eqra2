@@ -1,7 +1,7 @@
 // Text highlights (from selection), notes on highlights, notes list and Markdown export.
 import { t, tn } from './i18n.js';
 import { S, on, emit, uid, commit, HL_COLORS } from './state.js';
-import { $, toast, escapeHtml, downloadText } from './ui.js';
+import { $, toast, escapeHtml, downloadText, safeColor, safeNum, safeId } from './ui.js';
 
 const menu = $('#selmenu');
 const card = $('#notecard');
@@ -14,7 +14,7 @@ export function renderHighlights(n) {
   if (!p) return;
   const hs = S.annots.highlights.filter(h => h.page === n);
   p.hl.innerHTML = hs.map(h => h.rects.map(([x, y, w, hh]) =>
-    `<div class="hl" data-id="${h.id}" style="left:${x}px;top:${y}px;width:${w}px;height:${hh}px;background:${h.color}"></div>`).join('')).join('');
+    `<div class="hl" data-id="${safeId(h.id)}" style="left:${safeNum(x)}px;top:${safeNum(y)}px;width:${safeNum(w)}px;height:${safeNum(hh)}px;background:${safeColor(h.color, '#ffd84d')}"></div>`).join('')).join('');
   p.ov.querySelectorAll('.note-badge').forEach(b => b.remove());
   hs.filter(h => h.note).forEach(h => {
     const last = h.rects[h.rects.length - 1];
@@ -201,7 +201,7 @@ export function renderNotesList() {
   list.innerHTML = [...groups.entries()].sort((a, b) => a[0] - b[0]).map(([page, items]) => `
     <div class="note-group"><div class="ng-title">${t('Page {n}', { n: page })}</div>
       ${items.map(it => it.h
-        ? `<button class="note-item" data-id="${it.h.id}" style="--c:${it.h.color}"><q dir="auto">${escapeHtml(it.h.text || t('Highlighted area'))}</q>${it.h.note ? `<p dir="auto">${escapeHtml(it.h.note)}</p>` : ''}</button>`
+        ? `<button class="note-item" data-id="${safeId(it.h.id)}" style="--c:${safeColor(it.h.color, '#ffd84d')}"><q dir="auto">${escapeHtml(it.h.text || t('Highlighted area'))}</q>${it.h.note ? `<p dir="auto">${escapeHtml(it.h.note)}</p>` : ''}</button>`
         : `<button class="note-item" data-page="${page}" style="--c:var(--gold)"><span class="ink-tag"><i class="ti ti-scribble"></i>${tn(it.ink, '{n} drawing and text', '{n} drawings and text')}</span></button>`).join('')}
     </div>`).join('');
 }

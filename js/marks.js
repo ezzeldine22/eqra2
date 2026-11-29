@@ -2,7 +2,7 @@
 import { t as tr } from './i18n.js';
 import { S, on, emit, commit, uid } from './state.js';
 import { F } from './features.js';
-import { $, toast, togglePopover, closePopovers, escapeHtml } from './ui.js';
+import { $, toast, togglePopover, closePopovers, escapeHtml, safeColor, safeNum, safeId } from './ui.js';
 
 const TAB_COLORS = ['#e8b960', '#8cc8ff', '#ff9ecb', '#8fe3a0', '#c3a6ff', '#ff9f80'];
 let tabColor = TAB_COLORS[0];
@@ -128,9 +128,9 @@ function renderTabs() {
   let activeId = null;
   a.tabs.forEach(t => { if (t.page <= cur) activeId = t.id; });
   rail.innerHTML = a.tabs.map(t => `
-    <div class="itab${t.id === activeId ? ' current' : ''}" style="--c:${t.color}" data-id="${t.id}" data-page="${t.page}" role="button" tabindex="0" aria-label="${escapeHtml(t.label)}, ${tr('Page {n}', { n: t.page })}">
+    <div class="itab${t.id === activeId ? ' current' : ''}" style="--c:${safeColor(t.color, '#e8b960')}" data-id="${safeId(t.id)}" data-page="${safeNum(t.page, 1)}" role="button" tabindex="0" aria-label="${escapeHtml(t.label)}, ${tr('Page {n}', { n: t.page })}">
       <span class="itab-label" dir="auto">${escapeHtml(t.label)}<small>${tr('p. {n}', { n: t.page })}</small></span>
-      <button class="itab-x" data-x="${t.id}" aria-label="${tr('Remove tab')}"><i class="ti ti-x"></i></button>
+      <button class="itab-x" data-x="${safeId(t.id)}" aria-label="${tr('Remove tab')}"><i class="ti ti-x"></i></button>
     </div>`).join('') + `<button class="itab add" id="tab-add" aria-label="${tr('Add an index tab here')}" data-tip="${tr('Add a tab on this page')}"><i class="ti ti-plus"></i></button>`;
 }
 
@@ -162,7 +162,7 @@ function renderMarksList() {
   const parts = [];
   if (F.ribbon && a.ribbon) parts.push(`<div class="mk-row"><span class="mk-title"><i class="ti ti-bookmark"></i>${tr('Ribbon')}</span><button class="chip-btn" data-go="${a.ribbon}">${tr('p. {n}', { n: a.ribbon })}</button></div>`);
   if (F.dogears && a.dogears.length) parts.push(`<div class="mk-row"><span class="mk-title"><i class="ti ti-file-symlink"></i>${tr('Folded pages')}</span><span class="mk-chips">${a.dogears.map(n => `<button class="chip-btn" data-go="${n}">${tr('p. {n}', { n })}</button>`).join('')}</span></div>`);
-  if (F.tabs && a.tabs.length) parts.push(`<div class="mk-row"><span class="mk-title"><i class="ti ti-tags"></i>${tr('Tabs')}</span><span class="mk-chips">${a.tabs.map(t => `<button class="chip-btn" data-go="${t.page}" style="--c:${t.color}"><b class="dot-c"></b><span dir="auto">${escapeHtml(t.label)}</span></button>`).join('')}</span></div>`);
+  if (F.tabs && a.tabs.length) parts.push(`<div class="mk-row"><span class="mk-title"><i class="ti ti-tags"></i>${tr('Tabs')}</span><span class="mk-chips">${a.tabs.map(t => `<button class="chip-btn" data-go="${safeNum(t.page, 1)}" style="--c:${safeColor(t.color, '#e8b960')}"><b class="dot-c"></b><span dir="auto">${escapeHtml(t.label)}</span></button>`).join('')}</span></div>`);
   el.innerHTML = parts.join('');
   el.hidden = !parts.length;
 }

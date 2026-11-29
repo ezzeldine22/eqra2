@@ -1,7 +1,7 @@
 import { Viewer } from './pdf-view.js';
 import { store, hashBuffer, prefs } from './store.js';
 import { S, on, emit, undo, redo, resetHistory, flushSave, saveToolPrefs, INK_COLORS, MARKER_COLORS } from './state.js';
-import { $, toast, togglePopover, closePopovers, cycleTheme, initTheme, timeAgo, escapeHtml } from './ui.js';
+import { $, toast, togglePopover, closePopovers, cycleTheme, initTheme, timeAgo, escapeHtml, safeId, safeNum } from './ui.js';
 import { initInk, renderAll as renderAllInk, applyPageCursors, clearPage, PEN_SIZES, MARKER_SIZES, SHAPE_SIZES, PEN_STYLES, penPreview } from './ink.js';
 import { initHighlights, renderAllHighlights, hideMenu } from './highlights.js';
 import { initLamp, setLamp, isLampOn, nudgeLamp, lampHint } from './lamp.js';
@@ -16,6 +16,22 @@ import { initMarks, renderMarks, toggleDogear, ribbonHere } from './marks.js';
 import { shelfHTML } from './shelf.js';
 import { t, tn, applyStaticLang, toggleLang, isAr, brandName } from './i18n.js';
 import { initQuran } from './quran.js';
+
+// Clickjacking guard: GitHub Pages can't send frame-blocking headers, so if another site
+// embeds eqra2 in a (possibly invisible) frame, show a link to open it instead of the app.
+if (window.top !== window.self) {
+  document.body.textContent = '';
+  const box = document.createElement('div');
+  box.style.cssText = 'min-height:100vh;display:grid;place-items:center;font:16px system-ui;padding:24px;text-align:center';
+  const a = document.createElement('a');
+  a.href = location.origin + location.pathname;   // never echo the embedding page's hash or query
+  a.target = '_top';
+  a.rel = 'noopener';
+  a.textContent = 'Open eqra2 in its own tab · افتح التطبيق في نافذته';
+  box.appendChild(a);
+  document.body.appendChild(box);
+  throw new Error('eqra2 does not run inside frames');
+}
 
 const viewport = $('#viewport');
 const pagesEl = $('#pages');
@@ -33,6 +49,7 @@ S.viewer = new Viewer(viewport, pagesEl, {
 });
 
 // ================= library =================
+const isThumb = v => typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
 async function renderShelf() {
   let docs = [];
   try { docs = await store.listDocs(); } catch (e) { console.warn(e); }
@@ -51,9 +68,9 @@ async function renderShelf() {
   $('#shelf-grid').innerHTML = docs.map((d, i) => {
     const pct = d.numPages > 1 ? Math.round((((d.page || 1) - 1) / (d.numPages - 1)) * 100) : 0;
     return `
-    <div class="book" role="button" tabindex="0" data-id="${d.id}" style="animation-delay:${i * 40}ms">
-      <button class="book-remove" data-remove="${d.id}" aria-label="${t('Remove from library')}" data-tip="${t('Remove')}"><i class="ti ti-x"></i></button>
-      <div class="book-cover">${d.thumb ? `<img src="${d.thumb}" alt="">` : ''}</div>
+    <div class="book" role="button" tabindex="0" data-id="${safeId(d.id)}" style="animation-delay:${i * 40}ms">
+      <button class="book-remove" data-remove="${safeId(d.id)}" aria-label="${t('Remove from library')}" data-tip="${t('Remove')}"><i class="ti ti-x"></i></button>
+      <div class="book-cover">${isThumb(d.thumb) ? `<img src="${escapeHtml(d.thumb)}" alt="">` : ''}</div>
       <div class="book-title">${escapeHtml(d.name.replace(/\.pdf$/i, ''))}</div>
       <div class="book-meta">
         <svg class="ring" viewBox="0 0 22 22"><circle class="bg" cx="11" cy="11" r="9"/><circle class="fg" cx="11" cy="11" r="9" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct / 100)}"/></svg>

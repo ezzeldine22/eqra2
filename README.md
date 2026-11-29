@@ -38,6 +38,8 @@ Most PDF readers feel like office software: grey toolbars, harsh white light, an
 
 Your books never leave your device. eqra2 has no servers that see your files: everything is saved privately in your own browser.
 
+**Secure by design.** The PDF engine and pen library are self-hosted, so no third-party server can change the code that reads your files. A strict Content Security Policy blocks any script that isn't part of eqra2, external assets are pinned with integrity hashes, and eqra2 refuses to run inside other sites' frames.
+
 <br>
 
 ## ✨ The desk lamp
@@ -165,9 +167,9 @@ python3 serve.py
 
 Then open http://localhost:5173 and drop in a PDF. `sample.pdf` is a short sample book to try.
 
-**Publishing an update:** run `python3 stamp.py` before every push. It fingerprints each script and stylesheet so visitors always get the newest files instead of a stale cached copy.
+**Publishing an update:** run `python3 stamp.py` before every push. It fingerprints each script and stylesheet so visitors always get the newest files instead of a stale cached copy, and it refreshes the Content Security Policy for the inline scripts.
 
-**Built with** [PDF.js](https://mozilla.github.io/pdf.js/) for rendering, [perfect-freehand](https://github.com/steveruizok/perfect-freehand) for ink, [Tabler Icons](https://tabler.io/icons), and fonts from Google Fonts (Fraunces, Inter, Caveat, IBM Plex Sans Arabic, Amiri, Aref Ruqaa). Quran audio comes from the free [mp3quran.net](https://mp3quran.net) API.
+**Built with** [PDF.js](https://mozilla.github.io/pdf.js/) for rendering and [perfect-freehand](https://github.com/steveruizok/perfect-freehand) for ink (both self-hosted in `vendor/`), [Tabler Icons](https://tabler.io/icons), and fonts from Google Fonts (Fraunces, Inter, Caveat, IBM Plex Sans Arabic, Amiri, Aref Ruqaa). Quran audio comes from the free [mp3quran.net](https://mp3quran.net) API.
 
 | Path | What it does |
 | --- | --- |
