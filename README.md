@@ -68,3 +68,7 @@ Everything is stored in IndexedDB in your browser. Nothing is uploaded.
 | `js/quran.js` | Quran recitation player |
 | `js/i18n.js` | English and Arabic interface text |
 | `js/state.js` / `js/store.js` | Shared state, undo history, IndexedDB |
+
+## Made by
+
+Made with ♥ by **Zoz**: [GitHub](https://github.com/ezzeldine22) · [LinkedIn](https://www.linkedin.com/in/ezzeldine-reda-695543250/)

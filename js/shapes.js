@@ -70,6 +70,69 @@ function normalize(r) {
   return { ...r, deg, w, h };
 }
 
+/** walk the stroke at even spacing so speed and point density don't matter */
+function resample(pts, n) {
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) total += dist(pts[i], pts[i - 1]);
+  const step = total / (n - 1);
+  const out = [pts[0]];
+  let acc = 0;
+  for (let i = 1; i < pts.length && out.length < n; i++) {
+    let a = pts[i - 1];
+    const b = pts[i];
+    let d = dist(a, b);
+    while (acc + d >= step && out.length < n) {
+      const t = (step - acc) / d;
+      const q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      out.push(q);
+      a = q; d = dist(a, b); acc = 0;
+    }
+    acc += d;
+  }
+  while (out.length < n) out.push(pts[pts.length - 1]);
+  return out;
+}
+
+/**
+ * Count sharp corners on a closed stroke: places where the direction turns
+ * sharply within a short stretch. A circle turns gently all the way round
+ * (no sharp corners); a rectangle turns ~90° four times.
+ */
+export function countCorners(pts) {
+  const N = 96, SMALL = 2, LARGE = 7;
+  // even spacing, then a light smoothing pass so hand tremor doesn't look like corners
+  const R = resample(pts, N);
+  const P = R.map((p, i) => (i === 0 || i === N - 1 ? p : [
+    (R[i - 1][0] + p[0] + R[i + 1][0]) / 3, (R[i - 1][1] + p[1] + R[i + 1][1]) / 3]));
+  const turnAt = (i, k) => {
+    const a = P[i - k], b = P[i], c = P[i + k];
+    let d = Math.abs(Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0]));
+    if (d > Math.PI) d = 2 * Math.PI - d;
+    return (d * 180) / Math.PI;
+  };
+  // Only look along the stroke itself, never across the join between its end and its
+  // start (a gap or overshoot there looks like a corner). A rectangle still shows at
+  // least 3 corners this way, even when it was started on a corner.
+  const lo = LARGE, hi = N - 1 - LARGE;
+  const big = [], small = [];
+  for (let i = lo; i <= hi; i++) { big[i] = turnAt(i, LARGE); small[i] = turnAt(i, SMALL); }
+  // A real corner turns all at once: the short stretch holds most of the longer stretch's
+  // turn. A curve (an ellipse's narrow end) turns gradually, so it holds only a fraction.
+  const isCorner = i => {
+    if (big[i] < 60) return false;
+    let m = 0;
+    for (let d = -2; d <= 2; d++) if (small[i + d] !== undefined) m = Math.max(m, small[i + d]);
+    return m / big[i] >= 0.62;
+  };
+  let corners = 0;
+  for (let i = lo; i <= hi; i++) {
+    if (!isCorner(i)) continue;
+    corners++;
+    i += LARGE * 2;            // count each corner once
+  }
+  return corners;
+}
+
 export function recognizeShape(stroke) {
   const pts = stroke.map(p => [p[0], p[1]]);
   if (pts.length < 5) return null;
@@ -107,10 +170,13 @@ export function recognizeShape(stroke) {
   const r = normalize(minAreaRect(hull));
   if (r.w < 6 || r.h < 6) return null;
   const fill = area(hull) / (r.w * r.h);
-  let k;
-  if (fill >= 0.87) k = 'rect';
-  else if (fill >= 0.66) k = 'ellipse';
-  else return null;                          // triangles and other shapes stay hand-drawn
+  if (fill < 0.62) return null;              // triangles and other shapes stay hand-drawn
+  // a circle only when there are no sharp corners; any sharp corner means a rectangle.
+  // (a very full shape with softly rounded corners is still a rectangle)
+  const corners = countCorners(pts);
+  // 2+ sharp corners: rectangle. No sharp corner: circle/ellipse (unless it fills its box
+  // almost completely, like a softly rounded square). Exactly one: the fill decides.
+  const k = corners >= 2 ? 'rect' : corners === 1 ? (fill >= 0.8 ? 'rect' : 'ellipse') : (fill >= 0.85 ? 'rect' : 'ellipse');
 
   // near-level shapes snap to perfectly level
   // (ellipses get a wider margin: their tightest box turns easily on a wobbly stroke)

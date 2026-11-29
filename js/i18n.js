@@ -12,6 +12,8 @@ const AR = {
   'Theme': 'المظهر',
   'Change theme': 'تغيير المظهر',
   'Language': 'اللغة',
+  'Zoz on GitHub': 'عزالدين على GitHub',
+  'Zoz on LinkedIn': 'عزالدين على LinkedIn',
   'Switch to English': 'التبديل إلى الإنجليزية',
   'Switch to Arabic': 'التبديل إلى العربية',
   'A reader for people who love to read': 'قارئ لمن يحبّون القراءة',
@@ -154,6 +156,7 @@ const AR = {
   'Handwriting': 'خط يدوي',
   'Serif': 'خط كتابي',
   'Hold still at the end to snap a shape': 'توقّف في نهاية الخط ليتحول إلى شكل',
+  'Hold still at the end to snap into': 'توقّف في نهاية الخط ليتحول إلى',
   'Hold ⇧ for straight lines': 'اضغط ⇧ لخطوط مستقيمة',
   'Click the page to write': 'انقر على الصفحة للكتابة',
   'Ink': 'حبر', 'Navy': 'كحلي', 'Burgundy': 'خمري', 'Forest': 'أخضر داكن', 'Gold': 'ذهبي', 'Violet': 'بنفسجي',
@@ -296,6 +299,7 @@ const AR = {
 const AR_HTML = {
   hero: 'اقرأ في <em>ضوءٍ أجمل.</em>',
   dz: 'أو <u>اختر ملفًا</u>. يبقى على جهازك.',
+  sig: 'صُنع بـ <i class="ti ti-heart sig-heart" aria-label="حب"></i> بواسطة <span class="sig-name">عزالدين</span>',
   lampHint: 'حرّك الفأرة لتوجيه المصباح. استخدم <span class="kbd">↑</span> <span class="kbd">↓</span> لتحريكه سطرًا بسطر.',
 };
 

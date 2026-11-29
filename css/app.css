@@ -207,7 +207,43 @@ body[data-view="library"] #reader { display: none; }
 .book:hover .book-remove, .book:focus-within .book-remove { opacity: 1; transform: none; }
 .book-remove:hover { color: var(--danger); }
 @media (hover: none) { .book-remove { opacity: 1; transform: none; } }
-.lib-foot { text-align: center; font-size: 13px; margin-top: auto; padding-top: 48px; }
+.lib-foot { text-align: center; font-size: 13px; margin-top: auto; padding-top: 56px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.lib-note { margin: 0; font-size: 12.5px; }
+
+/* "Made with love by Zoz" signature */
+.signature {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center;
+  padding: 10px 12px 10px 20px; border-radius: 99px;
+  background: var(--glass); border: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: var(--shadow-sm);
+  transition: transform .35s var(--spring), box-shadow .3s;
+}
+[dir="rtl"] .signature { padding: 10px 20px 10px 12px; }
+.signature:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.sig-line { display: none; }
+.sig-text { font-size: 14px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
+.sig-heart { color: #e0566b; font-size: 16px; display: inline-block; animation: heartbeat 1.6s ease-in-out infinite; }
+@keyframes heartbeat { 0%, 100% { transform: scale(1); } 14% { transform: scale(1.22); } 28% { transform: scale(1); } 42% { transform: scale(1.14); } 70% { transform: scale(1); } }
+.sig-name {
+  font: italic 500 19px/1 var(--font-serif); letter-spacing: .01em;
+  background: linear-gradient(120deg, var(--gold), var(--gold-2), var(--gold));
+  background-size: 200% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: shimmer 4s linear infinite;
+  padding: 0 2px;
+}
+html[lang="ar"] .sig-name { font: 700 19px/1.2 'Amiri', var(--font-ar); }
+@keyframes shimmer { to { background-position: -200% 0; } }
+.sig-links { display: flex; gap: 6px; }
+.sig-link {
+  width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+  color: var(--ink-2); background: var(--hover); font-size: 19px; text-decoration: none;
+  transition: transform .3s var(--spring), background .25s, color .25s;
+}
+.sig-link:hover { transform: translateY(-3px) scale(1.06); color: var(--on-primary); background: var(--primary); }
+.sig-link[href*="linkedin"]:hover { background: #0a66c2; color: #fff; }
+@media (prefers-reduced-motion: reduce) { .sig-heart, .sig-name { animation: none; } }
 
 /* ================= READER ================= */
 #reader { position: fixed; inset: 0; }
@@ -469,6 +505,11 @@ body.over-ink .textLayer, body.over-ink .textLayer span, body.over-ink #pages { 
 .tray-label { font-size: 12px; color: var(--ink-3); padding: 0 4px; white-space: nowrap; }
 
 .pen-picker { display: flex; gap: 2px; }
+.snap-hint { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.snap-icons {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px 7px; border-radius: 9px;
+  background: var(--gold-soft); color: var(--gold); font-size: 15px;
+}
 .pen-btn {
   width: 48px; height: 34px; flex: none; border: 0; border-radius: 10px; cursor: pointer;
   background: transparent; display: grid; place-items: center; padding: 0;

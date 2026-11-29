@@ -275,7 +275,7 @@ function renderTray() {
         <button class="opt-btn font-hand${o.font === 'hand' ? ' active' : ''}" data-font="hand" data-tip="${t('Handwriting')}">${isAr() ? 'أب' : 'Aa'}</button>
         <button class="opt-btn font-serif${o.font === 'serif' ? ' active' : ''}" data-font="serif" data-tip="${t('Serif')}">${isAr() ? 'أب' : 'Aa'}</button>`;
     }
-    if (tool === 'pen') html += `<span class="tb-sep hint-sep"></span><span class="tray-label">${t('Hold still at the end to snap a shape')}</span>`;
+    if (tool === 'pen') html += `<span class="tb-sep"></span><span class="snap-hint" data-tip="${t('Hold still at the end to snap a shape')}"><span class="tray-label">${t('Hold still at the end to snap into')}</span><span class="snap-icons" aria-label="${t('Line')}, ${t('Box')}, ${t('Circle')}"><i class="ti ti-line"></i><i class="ti ti-rectangle"></i><i class="ti ti-circle"></i></span></span>`;
     if (tool === 'hl') html += `<span class="tb-sep hint-sep"></span><span class="tray-label">${t('Hold ⇧ for straight lines')}</span>`;
     if (tool === 'text') html += `<span class="tb-sep hint-sep"></span><span class="tray-label">${t('Click the page to write')}</span>`;
   }
